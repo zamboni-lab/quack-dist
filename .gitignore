@@ -1,0 +1,15 @@
+# License certificates and keys (never commit)
+quack.lic
+*.lic
+*.key
+.quack_quota_cache*
+
+# Generated outputs
+*.html
+*.svg
+*.lib3
+*.msp
+*.msp.zip
+*.mgf
+*.json
+movies/

@@ -1,0 +1,5 @@
+# Caffeine [M+H]+ (precursor m/z 195.0877) characteristic CID fragments
+138.0662
+110.0713
+83.0604
+69.0447
