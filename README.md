@@ -32,20 +32,24 @@ Select compute backend and GPU adapter with `--device` and `--gpu-id` (global fl
 Run `quack status` to inspect your local license state and remaining quota:
 
 - **Unlicensed (Public Free Mode, no `quack.lic`)**:
-  - Allows **`annotate` only** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, with a fixed **60-second delay**.
-  - Fails closed (exit code `77`) on `predict`, `movie`, `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`, batch `--input` / multi-record `.sdf`, `--formula`, `--precursor-mz`, `--msn`, non-`cid` methods, `.msp`/`.msp.zip`/`.lib3` exports, and tree depiction formats.
+  - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, with a fixed **60-second delay**.
+  - Allows **`movie`** ONLY for **CID** and **EAD (12 eV and 24 eV)** (no UVPD, HCD, EI, or ECD), always generating **4K UHD (`3840x2160`) MP4 + HTML** together with a minimum **30-minute hold** in encrypted RAM before either file is written to disk.
+  - Fails closed (exit code `77`) on `predict`, `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`, batch `--input` / multi-record `.sdf`, `--formula`, `--precursor-mz`, `--msn`, non-`cid` methods, `.msp`/`.msp.zip`/`.lib3` exports, depiction formats, and restricted `movie` options (`UVPD`/`HCD`, `EAD` outside `12`/`24` eV, `--html`/`--mp4`/`--json`, `--resolution` != `4k`, `--compare`, `--protomers`).
 - **Licensed (`quack.lic` via `quack activate`)**:
-  - Unlocks all modalities (`predict`, `movie`, `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`), non-CID activation (`hcd`, `it-cid`, `ead`, `exd`, `eid`, `ei`, `ecd`, `uvpd`), multistage `--msn` pipelines, high-throughput batch processing with zero artificial delay, closed-world `PubChem` isomer lookup (`--formula`, `--precursor-mz`), and `.msp.zip` / `.lib3` spectral library export according to server policy.
+  - Unlocks all modalities (`predict`, `movie` with all 7 methods including `UVPD`, `HCD`, `EI`, `ECD`, `--html` / `--mp4` / `--both` / `--json`, `720p`/`1080p`/`4k`, `--compare`, `--protomers`, zero artificial delay), `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`, multistage `--msn` pipelines, high-throughput batch processing, closed-world `PubChem` isomer lookup, and `.msp.zip` / `.lib3` exports according to server policy.
 
 ---
 
 ## Quick Start
 
-### 1. Public Free `annotate` (1 compound, CID `full`, 60-second delay)
+### 1. Public Free `annotate` & `movie`
 
 ```powershell
-# Windows (PowerShell)
+# Single-compound CID `full` annotate (60-second delay)
 .\quack.exe annotate -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -f examples\caffeine_cid_peaks.txt
+
+# Unlicensed 3D Cinema: CID + EAD 12/24 eV only -> 4K MP4 + HTML (30-min wait before release)
+.\quack.exe movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine -o caffeine_free
 
 # Linux / WSL2
 chmod +x ./quack
@@ -63,11 +67,12 @@ chmod +x ./quack
 ### 3. Licensed Modality Examples
 
 ```powershell
-# Interactive offline HTML5 3D Activation & Dissociation Cinema (all 6 modalities: CID, HCD, EAD 12/20 eV, UVPD 213/266 nm)
-.\quack.exe movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine -o caffeine_movie.html
+# Interactive offline HTML5 3D Cinema (all 7 modalities: CID, HCD, EAD 12/24 eV, UVPD 213/266/355 nm; zero delay)
+.\quack.exe movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine --html -o caffeine_movie.html
 
-# Single- or custom-modality 3D cinema
-.\quack.exe movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:20 -m UVPD:213 --name Aspirin -o aspirin_ead_uvpd.html
+# 4K / 1080p MP4 Video or split-screen --compare duel (--html, --mp4, --both, --json; zero delay)
+.\quack.exe movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
+.\quack.exe movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
 
 # MS/MS spectrum prediction (EAD, CID, HCD, UVPD, EI, ECD, or MSn pipeline -> text, json, msp, msp.zip, lib3, mgf)
 .\quack.exe predict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 12,16,20 --format json -o caffeine_ead.json
