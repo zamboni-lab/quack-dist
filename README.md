@@ -96,8 +96,6 @@ chmod +x ./quack
 - `qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
 - `depict`: Render publication-grade MS/MS fragmentation trees (`svg`, `html`, `dot`, `mermaid`, `json`).
 - `finger-id`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
-- `selfies`: Encode SMILES or decode SELFIES / Group-SELFIES / 3D-SELFIES tokens.
-- `msp2lib3`: Convert `.msp` or `.msp.zip` libraries into indexed `.lib3` SQLite3 databases.
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.
