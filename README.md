@@ -2,7 +2,7 @@
   <img src="quack.png" alt="QUACK Logo" width="220">
 </p>
 
-# QUACK Public Distribution
+# QUACK
 
 **`quack`** is a standalone, self-contained executable suite for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
 
@@ -14,20 +14,10 @@
 
 | File | Platform | Architecture | Description |
 | :--- | :--- | :--- | :--- |
-| `quack.exe` | Windows | x86-64 | Single self-contained executable (CPU + NVIDIA CUDA + WebGPU Vulkan/DX12, all modalities & 3D movie cinema) |
-| `quack` | Linux / WSL2 | x86-64 | Single self-contained executable (CPU + NVIDIA CUDA + WebGPU Vulkan, all modalities & 3D movie cinema) |
+| `quack.exe` | Windows | x86-64 | Single self-contained executable |
+| `quack` | Linux / WSL2 | x86-64 | Single self-contained executable |
 
 No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. Both binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`) and portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
-
-### GPU Acceleration
-
-Select compute backend and GPU adapter with `--device` and `--gpu-id` (global flags accepted before or after any subcommand):
-
-- `--device auto` *(default)*: Runs small batches on CPU (`rayon`) and dispatches larger workloads automatically to NVIDIA CUDA if available, otherwise portable WebGPU (`Vulkan`/`DirectX 12`/`Metal`), otherwise CPU.
-- `--device cuda` / `--device gpu`: Require NVIDIA CUDA Driver API (`--device gpu` also falls back cleanly to WebGPU/CPU).
-- `--device wgpu` / `--device vulkan` / `--device dx12` / `--device metal`: Portable WebGPU acceleration on NVIDIA, AMD, Intel, or Apple Silicon GPUs without requiring CUDA.
-- `--device cpu`: Force multi-core CPU (`rayon` + SIMD) execution; use `--threads <N>` to cap CPU worker threads.
-- `--gpu-id <N>`: Select adapter index `N` (default `0`).
 
 ---
 
@@ -36,12 +26,10 @@ Select compute backend and GPU adapter with `--device` and `--gpu-id` (global fl
 Run `quack status` to inspect your local license state and remaining quota:
 
 - **Unlicensed (Public Free Mode, no `quack.lic`)**:
-  - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, with a fixed **60-second delay**.
-  - Allows **`movie`** ONLY for **CID** and **EAD (12 eV and 24 eV)** (no UVPD, HCD, EI, or ECD), always generating **4K UHD (`3840x2160`) MP4 + HTML** together with a minimum **30-minute hold** in encrypted RAM before either file is written to disk.
-  - Fails closed (exit code `77`) on `predict`, `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`, batch `--input` / multi-record `.sdf`, `--formula`, `--precursor-mz`, `--msn`, non-`cid` methods, `.msp`/`.msp.zip`/`.lib3` exports, depiction formats, and restricted `movie` options (`UVPD`/`HCD`, `EAD` outside `12`/`24` eV, `--html`/`--mp4`/`--json`, `--resolution` != `4k`, `--compare`, `--protomers`).
+  - Restricted, rate-limited **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, with a fixed **60-second delay**.
+  - Restricted, rate-limited **`movie`**.
 - **Licensed (`quack.lic` via `quack activate`)**:
-  - Unlocks all modalities (`predict`, `movie` with all 7 methods including `UVPD`, `HCD`, `EI`, `ECD`, `--html` / `--mp4` / `--both` / `--json`, `720p`/`1080p`/`4k`, `--compare`, `--protomers`, zero artificial delay), `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`, multistage `--msn` pipelines, high-throughput batch processing, closed-world `PubChem` isomer lookup, and `.msp.zip` / `.lib3` exports according to server policy.
-
+  - Unlocks all modalities, depending on terms
 ---
 
 ## Quick Start
