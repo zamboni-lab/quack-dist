@@ -33,7 +33,7 @@ A valid **`.lic` certificate file** is **required** to execute `quack`. Each run
   - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, up to 4 energies, and table/CSV/TSV/JSON output with a fixed **60-second delay**.
   - Allows restricted **`movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together, minimum **30-minute hold** before disk release).
 - **Collaboration / Dedicated License (`quack.lic` via `quack activate`)**:
-  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict`, `movie` across all modalities/resolutions without hold, `ccs`, `rt`, `uv`, `qm`, `depict`, `finger-id`, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
+  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict`, `movie` across all modalities/resolutions without hold, `ccs`, `rt`, `uv`, `qm`, `depict`, `landscape`, `depict-ccs`, `finger-id`, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
   - Override default certificate locations with `--license <PATH>` or `QUACK_LICENSE_FILE` (for `quack.lic`), and `QUACK_PUBLIC_LICENSE_FILE` (for auto-generated `public.lic`).
   - Run `quack deactivate` (alias `reset`) to remove a local `quack.lic` and revert to automatic `public-anon` mode.
 
@@ -84,7 +84,12 @@ chmod +x ./quack
 .\quack.exe uv activate -c "COc1cc2ccc(=O)oc2cc1O" -w 266
 .\quack.exe uv resolve --smiles "Oc1ccccc1C(=O)O;Oc1cccc(O)c1C(=O)O" --wavelengths 213,266
 .\quack.exe qm -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead --format svg -o caffeine_tree.svg
+.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --format svg -o caffeine_tree.svg
+.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --color-by mz -o caffeine_tree.png
+.\quack.exe landscape -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --unit kJ/mol -o caffeine_energy.html
+.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --style energy -o caffeine_pes.svg
+.\quack.exe depict-ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --resolution 200 --color-by ccs -o caffeine_ccs_ms2.html
+.\quack.exe ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --format html -o caffeine_ccs.html
 .\quack.exe finger-id --peaks "138.066:1000,110.071:320,83.060:110" --precursor-mz 195.0877 --formula C8H10N4O2
 .\quack.exe selfies -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
 .\quack.exe msp2lib3 -i spectra.msp.zip -o spectra.lib3
@@ -97,11 +102,13 @@ chmod +x ./quack
 - `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`).
 - `predict`: Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn`.
 - `movie`: Generate self-contained offline HTML5 3D activation & dissociation cinema players (`--modality <METHOD:ENERGY>`, default all 6 modalities).
-- `ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$.
+- `ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`), or render coordinated CCS × MS² depictions (`html`, `svg`).
 - `rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`).
 - `uv`: `uv activate` (chromophore photoactivation) and `uv resolve` (isomer wavelength differentiation).
 - `qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
-- `depict`: Render publication-grade MS/MS fragmentation trees (`svg`, `html`, `dot`, `mermaid`, `json`).
+- `depict`: Render publication-grade depictions across `--style tree` (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`), `--style energy` (`svg`, `html`, `json`), and `--style ccs` (`html`, `svg`, `json`).
+- `landscape` (aliases `energy`, `pes`): Render reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
+- `depict-ccs` (aliases `ccs-ms2`, `ccs-map`, `im-ms2`): Render interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
 - `finger-id`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
