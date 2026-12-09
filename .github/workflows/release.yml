@@ -1,0 +1,414 @@
+name: Create Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.2.7). Leave blank to auto-detect from ./quack --version'
+        required: false
+        default: ''
+        type: string
+      title:
+        description: 'Release title (default: "QUACK <tag>")'
+        required: false
+        default: ''
+        type: string
+      notes:
+        description: 'Optional release highlights prepended to the release notes'
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: 'Mark release as a prerelease'
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: 'Save release as a draft (does not push git tag until published)'
+        required: false
+        default: false
+        type: boolean
+      overwrite:
+        description: 'Overwrite assets and notes if a release for this tag already exists'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create & Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Validate binaries & resolve release metadata
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_TITLE: ${{ inputs.title }}
+        run: |
+          set -euo pipefail
+
+          HAS_WIN=false
+          HAS_LINUX=false
+          DETECTED_VER=""
+          VERSION_LINE=""
+          VERSION_MISMATCH=""
+
+          if [ -f quack.exe ]; then
+            PE_MAGIC="$(od -An -tx1 -N2 quack.exe | tr -d ' \n')"
+            if [ "${PE_MAGIC}" != "4d5a" ]; then
+              echo "::error::quack.exe is not a valid Windows PE binary (magic=${PE_MAGIC})."
+              exit 1
+            fi
+            HAS_WIN=true
+          fi
+
+          if [ -f quack ]; then
+            ELF_MAGIC="$(od -An -tx1 -N4 quack | tr -d ' \n')"
+            if [ "${ELF_MAGIC}" != "7f454c46" ]; then
+              echo "::error::quack is not a valid Linux ELF binary (magic=${ELF_MAGIC})."
+              exit 1
+            fi
+            HAS_LINUX=true
+            chmod +x ./quack
+            if RAW_VER_OUT="$(./quack --version 2>&1)"; then
+              IFS= read -r VERSION_LINE <<< "${RAW_VER_OUT}"
+              VERSION_LINE="$(printf '%s' "${VERSION_LINE}" | tr -d '\r')"
+              DETECTED_VER="$(printf '%s\n' "${VERSION_LINE}" | sed -nE 's/^quack[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z._-]+)?).*/\1/p')"
+              echo "Detected Linux binary version banner: ${VERSION_LINE}"
+            else
+              echo "::warning::Could not execute './quack --version' on this runner."
+              VERSION_LINE=""
+            fi
+          fi
+
+          if [ "${HAS_WIN}" != "true" ] && [ "${HAS_LINUX}" != "true" ]; then
+            echo "::error::No binaries found (expected quack.exe and/or quack in repository root)."
+            exit 1
+          fi
+
+          RAW_TAG="$(printf '%s' "${INPUT_TAG}" | tr '\r\n' '  ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          if [ -n "${RAW_TAG}" ]; then
+            if [[ "${RAW_TAG}" =~ ^[0-9] ]]; then
+              TAG="v${RAW_TAG}"
+            else
+              TAG="${RAW_TAG}"
+            fi
+          elif [ -n "${DETECTED_VER}" ]; then
+            TAG="v${DETECTED_VER}"
+          elif [ -f VERSION ]; then
+            FILE_VER="$(tr -d ' \t\r\n' < VERSION)"
+            if [[ "${FILE_VER}" =~ ^[0-9] ]]; then
+              TAG="v${FILE_VER}"
+            else
+              TAG="${FILE_VER}"
+            fi
+          else
+            echo "::error::Could not auto-detect version from ./quack --version (or VERSION file). Please specify the 'tag' input (e.g. v1.2.7)."
+            exit 1
+          fi
+
+          if [[ ! "${TAG}" =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]] || ! git check-ref-format "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "::error::Invalid release tag '${TAG}'. Use characters [A-Za-z0-9._+-] (e.g. v1.2.7)."
+            exit 1
+          fi
+
+          if [ -n "${RAW_TAG}" ] && [ -n "${DETECTED_VER}" ] && [ "${TAG#v}" != "${DETECTED_VER}" ]; then
+            VERSION_MISMATCH="Requested tag '${TAG}' differs from './quack --version' (${DETECTED_VER})."
+            echo "::warning::${VERSION_MISMATCH}"
+          fi
+
+          TITLE="$(printf '%s' "${INPUT_TITLE}" | tr '\r\n' '  ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          if [ -z "${TITLE}" ]; then
+            TITLE="QUACK ${TAG}"
+          fi
+
+          {
+            echo "tag=${TAG}"
+            echo "title=${TITLE}"
+            echo "has_win=${HAS_WIN}"
+            echo "has_linux=${HAS_LINUX}"
+            echo "detected_ver=${DETECTED_VER}"
+            echo "version_line=${VERSION_LINE}"
+            echo "version_mismatch=${VERSION_MISMATCH}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Check existing release & manage git tag
+        id: tag_step
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_OVERWRITE: ${{ inputs.overwrite }}
+        run: |
+          set -euo pipefail
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            RELEASE_EXISTS=true
+          else
+            RELEASE_EXISTS=false
+          fi
+
+          if [ "${RELEASE_EXISTS}" = "true" ] && [ "${INPUT_OVERWRITE}" != "true" ]; then
+            echo "::error::GitHub Release '${TAG}' already exists. Re-run with overwrite=true to replace its assets/notes, or choose a new tag."
+            exit 1
+          fi
+
+          HEAD_SHA="$(git rev-parse HEAD)"
+
+          if [ "${INPUT_DRAFT}" != "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+            if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null 2>&1; then
+              TAG_SHA="$(git rev-list -n 1 "refs/tags/${TAG}")"
+              if [ "${TAG_SHA}" = "${HEAD_SHA}" ]; then
+                echo "Tag ${TAG} already points to HEAD (${HEAD_SHA})."
+                git push origin "refs/tags/${TAG}"
+              elif [ "${INPUT_OVERWRITE}" = "true" ]; then
+                echo "::notice::Moving existing tag ${TAG} from ${TAG_SHA} to ${HEAD_SHA} (overwrite=true)."
+                git tag -fa "${TAG}" -m "${TITLE}"
+                git push --force origin "refs/tags/${TAG}"
+              else
+                echo "::error::Tag '${TAG}' already exists on commit ${TAG_SHA} (HEAD is ${HEAD_SHA}). Re-run with overwrite=true or choose a new tag."
+                exit 1
+              fi
+            else
+              echo "Creating and pushing annotated tag ${TAG} at ${HEAD_SHA}..."
+              git tag -a "${TAG}" -m "${TITLE}"
+              git push origin "refs/tags/${TAG}"
+            fi
+          else
+            echo "Draft mode enabled: skipping git tag push (GitHub will target ${HEAD_SHA} when published)."
+          fi
+
+          echo "release_exists=${RELEASE_EXISTS}" >> "${GITHUB_OUTPUT}"
+          echo "head_sha=${HEAD_SHA}" >> "${GITHUB_OUTPUT}"
+
+      - name: Package release assets & compute SHA-256 checksums
+        id: package
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          HAS_WIN: ${{ steps.meta.outputs.has_win }}
+          HAS_LINUX: ${{ steps.meta.outputs.has_linux }}
+        run: |
+          set -euo pipefail
+
+          STAGE_DIR="${RUNNER_TEMP}/quack-stage"
+          ASSET_DIR="${RUNNER_TEMP}/quack-assets"
+          rm -rf "${STAGE_DIR}" "${ASSET_DIR}"
+          mkdir -p "${STAGE_DIR}" "${ASSET_DIR}"
+
+          ASSET_NAMES=()
+
+          if [ "${HAS_WIN}" = "true" ]; then
+            cp quack.exe "${ASSET_DIR}/quack.exe"
+
+            WIN_BUNDLE="quack-${TAG}-windows-x86_64"
+            mkdir -p "${STAGE_DIR}/${WIN_BUNDLE}"
+            cp quack.exe "${STAGE_DIR}/${WIN_BUNDLE}/"
+            if [ -f README.md ]; then cp README.md "${STAGE_DIR}/${WIN_BUNDLE}/"; fi
+            if [ -f LICENSE ]; then cp LICENSE "${STAGE_DIR}/${WIN_BUNDLE}/"; fi
+            if [ -d examples ]; then cp -r examples "${STAGE_DIR}/${WIN_BUNDLE}/"; fi
+
+            (cd "${STAGE_DIR}" && zip -rq "${ASSET_DIR}/${WIN_BUNDLE}.zip" "${WIN_BUNDLE}")
+            ASSET_NAMES+=("quack.exe" "${WIN_BUNDLE}.zip")
+          fi
+
+          if [ "${HAS_LINUX}" = "true" ]; then
+            install -m 0755 quack "${ASSET_DIR}/quack"
+
+            LINUX_BUNDLE="quack-${TAG}-linux-x86_64"
+            mkdir -p "${STAGE_DIR}/${LINUX_BUNDLE}"
+            install -m 0755 quack "${STAGE_DIR}/${LINUX_BUNDLE}/quack"
+            if [ -f README.md ]; then cp README.md "${STAGE_DIR}/${LINUX_BUNDLE}/"; fi
+            if [ -f LICENSE ]; then cp LICENSE "${STAGE_DIR}/${LINUX_BUNDLE}/"; fi
+            if [ -d examples ]; then cp -r examples "${STAGE_DIR}/${LINUX_BUNDLE}/"; fi
+
+            tar -czf "${ASSET_DIR}/${LINUX_BUNDLE}.tar.gz" -C "${STAGE_DIR}" "${LINUX_BUNDLE}"
+            ASSET_NAMES+=("quack" "${LINUX_BUNDLE}.tar.gz")
+          fi
+
+          (
+            cd "${ASSET_DIR}"
+            sha256sum "${ASSET_NAMES[@]}" > SHA256SUMS.txt
+          )
+
+          echo "Packaged assets:"
+          ls -lh "${ASSET_DIR}"
+          echo ""
+          cat "${ASSET_DIR}/SHA256SUMS.txt"
+
+          echo "asset_dir=${ASSET_DIR}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build release notes & publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+          HAS_WIN: ${{ steps.meta.outputs.has_win }}
+          HAS_LINUX: ${{ steps.meta.outputs.has_linux }}
+          VERSION_LINE: ${{ steps.meta.outputs.version_line }}
+          VERSION_MISMATCH: ${{ steps.meta.outputs.version_mismatch }}
+          RELEASE_EXISTS: ${{ steps.tag_step.outputs.release_exists }}
+          HEAD_SHA: ${{ steps.tag_step.outputs.head_sha }}
+          ASSET_DIR: ${{ steps.package.outputs.asset_dir }}
+          INPUT_NOTES: ${{ inputs.notes }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          NOTES_FILE="${RUNNER_TEMP}/RELEASE_NOTES.md"
+          PREV_TAG="$(git -c versionsort.suffix=- tag --merged HEAD --sort=-v:refname | awk -v t="${TAG}" '!found && $0 != t { print; found=1 }')"
+
+          human_size() {
+            local bytes="$1"
+            awk -v b="${bytes}" 'BEGIN {
+              if (b >= 1073741824) printf "%.2f GiB", b / 1073741824
+              else if (b >= 1048576) printf "%.2f MiB", b / 1048576
+              else if (b >= 1024) printf "%.2f KiB", b / 1024
+              else printf "%d B", b
+            }'
+          }
+
+          {
+            echo "## ${TITLE}"
+            echo ""
+            if [ -n "${VERSION_LINE}" ]; then
+              echo "> \`${VERSION_LINE}\`"
+              echo ""
+            fi
+
+            TRIMMED_NOTES="$(printf '%s' "${INPUT_NOTES}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+            if [ -n "${TRIMMED_NOTES}" ]; then
+              echo "### Highlights"
+              echo ""
+              printf '%s\n' "${INPUT_NOTES}"
+              echo ""
+            fi
+
+            echo "### Downloads"
+            echo ""
+            if [ "${HAS_WIN}" = "true" ]; then
+              echo "- **Windows (x86-64):** standalone \`quack.exe\` or bundle \`quack-${TAG}-windows-x86_64.zip\` (includes \`LICENSE\`, \`README.md\`, and \`examples/\`)"
+            fi
+            if [ "${HAS_LINUX}" = "true" ]; then
+              echo "- **Linux / WSL2 (x86-64):** standalone \`quack\` (\`chmod +x ./quack\`) or bundle \`quack-${TAG}-linux-x86_64.tar.gz\` (executable permissions preserved)"
+            fi
+            echo ""
+
+            echo "### Artifact Checksums (SHA-256)"
+            echo ""
+            echo "| Artifact | Size | SHA-256 |"
+            echo "| :--- | ---: | :--- |"
+            while read -r sum fname; do
+              bytes="$(stat -c%s "${ASSET_DIR}/${fname}")"
+              hsize="$(human_size "${bytes}")"
+              echo "| \`${fname}\` | ${hsize} | \`${sum}\` |"
+            done < "${ASSET_DIR}/SHA256SUMS.txt"
+            echo ""
+            echo "Verify with \`sha256sum -c SHA256SUMS.txt\` (Linux/WSL2) or \`Get-FileHash <file> -Algorithm SHA256\` (Windows PowerShell)."
+            echo ""
+
+            echo "### Changes"
+            echo ""
+            if [ -n "${PREV_TAG}" ]; then
+              CHANGES="$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:'- %s (`%h`)' || true)"
+              if [ -n "${CHANGES}" ]; then
+                printf '%s\n' "${CHANGES}"
+              else
+                echo "- No new commits since \`${PREV_TAG}\`."
+              fi
+              echo ""
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+            else
+              CHANGES="$(git log -n 20 --no-merges --pretty=format:'- %s (`%h`)' || true)"
+              if [ -n "${CHANGES}" ]; then
+                printf '%s\n' "${CHANGES}"
+              fi
+            fi
+          } > "${NOTES_FILE}"
+
+          UPLOAD_FILES=()
+          while read -r _ fname; do
+            UPLOAD_FILES+=("${ASSET_DIR}/${fname}")
+          done < "${ASSET_DIR}/SHA256SUMS.txt"
+          UPLOAD_FILES+=("${ASSET_DIR}/SHA256SUMS.txt")
+
+          if [ "${RELEASE_EXISTS}" = "true" ]; then
+            ACTION="Updated"
+            echo "Updating existing release ${TAG}..."
+            gh release upload "${TAG}" "${UPLOAD_FILES[@]}" --clobber
+            gh release edit "${TAG}" \
+              --title "${TITLE}" \
+              --notes-file "${NOTES_FILE}" \
+              --draft="${INPUT_DRAFT}" \
+              --prerelease="${INPUT_PRERELEASE}"
+          else
+            ACTION="Created"
+            echo "Creating release ${TAG}..."
+            CREATE_ARGS=(
+              --title "${TITLE}"
+              --notes-file "${NOTES_FILE}"
+            )
+            if [ "${INPUT_DRAFT}" = "true" ]; then
+              CREATE_ARGS+=(--draft --target "${HEAD_SHA}")
+            else
+              CREATE_ARGS+=(--verify-tag)
+            fi
+            if [ "${INPUT_PRERELEASE}" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "${TAG}" "${UPLOAD_FILES[@]}" "${CREATE_ARGS[@]}"
+          fi
+
+          RELEASE_URL="$(gh release view "${TAG}" --json url --jq .url 2>/dev/null || echo "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}")"
+          echo "Release ${ACTION,,}: ${RELEASE_URL}"
+
+          {
+            echo "## ${ACTION} GitHub Release \`${TAG}\`"
+            echo ""
+            echo "- **URL:** ${RELEASE_URL}"
+            echo "- **Title:** ${TITLE}"
+            echo "- **Commit:** \`${HEAD_SHA}\`"
+            echo "- **Draft:** \`${INPUT_DRAFT}\` · **Prerelease:** \`${INPUT_PRERELEASE}\`"
+            if [ -n "${VERSION_LINE}" ]; then
+              echo "- **Binary:** \`${VERSION_LINE}\`"
+            fi
+            if [ -n "${VERSION_MISMATCH}" ]; then
+              echo ""
+              echo "> [!WARNING]"
+              echo "> ${VERSION_MISMATCH}"
+            fi
+            echo ""
+            echo "### Uploaded Assets"
+            echo ""
+            echo "| Artifact | Size | SHA-256 |"
+            echo "| :--- | ---: | :--- |"
+            while read -r sum fname; do
+              bytes="$(stat -c%s "${ASSET_DIR}/${fname}")"
+              hsize="$(human_size "${bytes}")"
+              echo "| \`${fname}\` | ${hsize} | \`${sum}\` |"
+            done < "${ASSET_DIR}/SHA256SUMS.txt"
+            echo ""
+            echo "_Also uploaded: \`SHA256SUMS.txt\`._"
+          } >> "${GITHUB_STEP_SUMMARY}"
