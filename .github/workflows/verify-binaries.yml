@@ -1,0 +1,173 @@
+name: Verify Distribution Binaries
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify Public Portable Binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify quack and quack.exe are public, non-dev, and portable
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Check git mode 100755 on Linux binary
+          LINUX_MODE="$(git ls-files -s quack | awk '{print $1}')"
+          if [ "${LINUX_MODE}" != "100755" ]; then
+            echo "::error::quack must be tracked with executable mode 100755 in git (got '${LINUX_MODE}'). Run: git update-index --chmod=+x quack"
+            exit 1
+          fi
+          if [ ! -x quack ]; then
+            echo "::error::quack is not executable on disk."
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          MIN_BYTES = 30_000_000
+          MAX_KMASK = 200
+          MAX_ZMM = 3_000
+          MAX_YMM = 15_000
+
+          REQUIRED_MARKERS = (
+              b"quack.lic",
+              b"(c) Zamboni Lab, ETH Zurich",
+          )
+          FORBIDDEN_DEV_MARKERS = (
+              b"quack-dev",
+              b"export-gnn3d-data",
+              b"eval-nist2020",
+              b"build-cid-lib",
+              b"uvpd-activate",
+              b"gpu-bench",
+              b"msp2sqlite",
+          )
+          REQUIRED_PUBLIC_CMDS = (
+              "annotate",
+              "predict",
+              "movie",
+              "ccs",
+              "rt",
+              "uv",
+              "qm",
+              "depict",
+              "landscape",
+              "depict-ccs",
+              "finger-id",
+              "selfies",
+              "msp2lib3",
+              "activate",
+              "deactivate",
+              "status",
+          )
+          FORBIDDEN_DEV_CMDS = (
+              "uv-activate",
+              "uvpd-activate",
+              "uv-resolve",
+              "export-gnn3d-data",
+              "eval-nist2020",
+              "build-cid-lib",
+              "gpu-bench",
+              "benchmark",
+              "inspect",
+              "msp2sqlite",
+          )
+
+          RE_VER = re.compile(r"^quack \d+\.\d+\.\d+ \(c\) Zamboni Lab, ETH Zurich$")
+          RE_KMASK = re.compile(r"%k[0-7]\b")
+          RE_ZMM = re.compile(r"%zmm\d+\b")
+          RE_YMM = re.compile(r"%ymm\d+\b")
+
+          def has_token(text: str, tok: str) -> bool:
+              return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(tok)}(?![A-Za-z0-9_-])", text) is not None
+
+          def check_bin(path: Path, expected_magic: bytes, is_linux: bool) -> None:
+              if not path.is_file():
+                  raise RuntimeError(f"Missing required binary: {path}")
+              raw = path.read_bytes()
+              if not raw.startswith(expected_magic):
+                  raise RuntimeError(f"{path}: invalid magic {raw[:4]!r}, expected {expected_magic!r}")
+              if len(raw) < MIN_BYTES:
+                  raise RuntimeError(
+                      f"{path}: size {len(raw)} B < {MIN_BYTES} B (dev binary deployed instead of public-dist?)"
+                  )
+              for m in REQUIRED_MARKERS:
+                  if m not in raw:
+                      raise RuntimeError(f"{path}: missing required public marker {m!r}")
+              for m in FORBIDDEN_DEV_MARKERS:
+                  if m in raw:
+                      raise RuntimeError(f"{path}: forbidden internal dev marker found: {m!r}")
+
+              if is_linux:
+                  ver_res = subprocess.run([f"./{path}", "--version"], text=True, capture_output=True)
+                  if ver_res.returncode != 0:
+                      raise RuntimeError(f"./{path} --version failed (rc={ver_res.returncode}): {ver_res.stderr}")
+                  ver_line = ver_res.stdout.strip()
+                  if not RE_VER.match(ver_line):
+                      raise RuntimeError(f"./{path} --version mismatch: {ver_line!r}")
+
+                  help_res = subprocess.run([f"./{path}", "--help"], text=True, capture_output=True)
+                  if help_res.returncode != 0:
+                      raise RuntimeError(f"./{path} --help failed (rc={help_res.returncode}): {help_res.stderr}")
+                  missing = [c for c in REQUIRED_PUBLIC_CMDS if not has_token(help_res.stdout, c)]
+                  if missing:
+                      raise RuntimeError(f"./{path} --help missing public commands: {missing}")
+                  forbidden = [c for c in FORBIDDEN_DEV_CMDS if has_token(help_res.stdout, c)]
+                  if forbidden:
+                      raise RuntimeError(f"./{path} --help exposes forbidden dev commands: {forbidden}")
+
+                  for sub in ("annotate", "activate", "status"):
+                      sub_res = subprocess.run([f"./{path}", sub, "--help"], text=True, capture_output=True)
+                      if sub_res.returncode != 0:
+                          raise RuntimeError(f"./{path} {sub} --help failed (rc={sub_res.returncode})")
+                  print(f"{path}: CLI OK ({ver_line})")
+
+              proc = subprocess.Popen(
+                  ["objdump", "-d", str(path)],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+                  text=True,
+                  encoding="utf-8",
+                  errors="replace",
+              )
+              assert proc.stdout is not None
+              kmask = zmm = ymm = 0
+              for line in proc.stdout:
+                  if "%" in line:
+                      kmask += len(RE_KMASK.findall(line))
+                      zmm += len(RE_ZMM.findall(line))
+                      ymm += len(RE_YMM.findall(line))
+              err = proc.stderr.read() if proc.stderr else ""
+              rc = proc.wait()
+              if rc != 0:
+                  raise RuntimeError(f"objdump -d {path} failed (rc={rc}): {err}")
+              print(f"{path}: size={len(raw):,} B | objdump ISA: kmask={kmask}, zmm={zmm}, ymm={ymm}")
+              if kmask > MAX_KMASK or zmm > MAX_ZMM or ymm > MAX_YMM:
+                  raise RuntimeError(
+                      f"{path}: excessive AVX-512/AVX2 instructions (kmask={kmask}/{MAX_KMASK}, "
+                      f"zmm={zmm}/{MAX_ZMM}, ymm={ymm}/{MAX_YMM}) — built with target-cpu=native?"
+                  )
+
+          check_bin(Path("quack"), b"\x7fELF", is_linux=True)
+          check_bin(Path("quack.exe"), b"MZ", is_linux=False)
+          print("All quack-dist binary verification gates passed.")
+          PY

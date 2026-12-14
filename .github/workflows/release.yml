@@ -83,23 +83,141 @@ jobs:
               echo "::error::quack is not a valid Linux ELF binary (magic=${ELF_MAGIC})."
               exit 1
             fi
+            LINUX_MODE="$(git ls-files -s quack | awk '{print $1}')"
+            if [ -n "${LINUX_MODE}" ] && [ "${LINUX_MODE}" != "100755" ]; then
+              echo "::error::quack must have git mode 100755 (got '${LINUX_MODE}')."
+              exit 1
+            fi
             HAS_LINUX=true
             chmod +x ./quack
-            if RAW_VER_OUT="$(./quack --version 2>&1)"; then
-              IFS= read -r VERSION_LINE <<< "${RAW_VER_OUT}"
-              VERSION_LINE="$(printf '%s' "${VERSION_LINE}" | tr -d '\r')"
-              DETECTED_VER="$(printf '%s\n' "${VERSION_LINE}" | sed -nE 's/^quack[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z._-]+)?).*/\1/p')"
-              echo "Detected Linux binary version banner: ${VERSION_LINE}"
-            else
-              echo "::warning::Could not execute './quack --version' on this runner."
-              VERSION_LINE=""
+            if ! RAW_VER_OUT="$(./quack --version 2>&1)"; then
+              echo "::error::'./quack --version' failed on ubuntu-latest runner: ${RAW_VER_OUT}"
+              exit 1
             fi
+            IFS= read -r VERSION_LINE <<< "${RAW_VER_OUT}"
+            VERSION_LINE="$(printf '%s' "${VERSION_LINE}" | tr -d '\r')"
+            if [[ ! "${VERSION_LINE}" =~ ^quack\ [0-9]+\.[0-9]+\.[0-9]+\ \(c\)\ Zamboni\ Lab,\ ETH\ Zurich$ ]]; then
+              echo "::error::Unexpected './quack --version' banner '${VERSION_LINE}' (expected public binary format)."
+              exit 1
+            fi
+            DETECTED_VER="$(printf '%s\n' "${VERSION_LINE}" | sed -nE 's/^quack[[:space:]]+v?([0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z._-]+)?).*/\1/p')"
+            echo "Detected Linux binary version banner: ${VERSION_LINE}"
           fi
 
           if [ "${HAS_WIN}" != "true" ] && [ "${HAS_LINUX}" != "true" ]; then
             echo "::error::No binaries found (expected quack.exe and/or quack in repository root)."
             exit 1
           fi
+
+          python3 - <<'PY'
+          import re
+          import subprocess
+          from pathlib import Path
+
+          MIN_BYTES = 30_000_000
+          MAX_KMASK = 200
+          MAX_ZMM = 3_000
+          MAX_YMM = 15_000
+          REQUIRED_MARKERS = (b"quack.lic", b"(c) Zamboni Lab, ETH Zurich")
+          FORBIDDEN_DEV_MARKERS = (
+              b"quack-dev",
+              b"export-gnn3d-data",
+              b"eval-nist2020",
+              b"build-cid-lib",
+              b"uvpd-activate",
+              b"gpu-bench",
+              b"msp2sqlite",
+          )
+          REQUIRED_PUBLIC_CMDS = (
+              "annotate",
+              "predict",
+              "movie",
+              "ccs",
+              "rt",
+              "uv",
+              "qm",
+              "depict",
+              "landscape",
+              "depict-ccs",
+              "finger-id",
+              "selfies",
+              "msp2lib3",
+              "activate",
+              "deactivate",
+              "status",
+          )
+          FORBIDDEN_DEV_CMDS = (
+              "uv-activate",
+              "uvpd-activate",
+              "uv-resolve",
+              "export-gnn3d-data",
+              "eval-nist2020",
+              "build-cid-lib",
+              "gpu-bench",
+              "benchmark",
+              "inspect",
+              "msp2sqlite",
+          )
+          RE_KMASK = re.compile(r"%k[0-7]\b")
+          RE_ZMM = re.compile(r"%zmm\d+\b")
+          RE_YMM = re.compile(r"%ymm\d+\b")
+
+          def has_token(text: str, tok: str) -> bool:
+              return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(tok)}(?![A-Za-z0-9_-])", text) is not None
+
+          for name, is_linux in (("quack", True), ("quack.exe", False)):
+              p = Path(name)
+              if not p.is_file():
+                  continue
+              raw = p.read_bytes()
+              if len(raw) < MIN_BYTES:
+                  raise SystemExit(f"::error::{name}: size {len(raw)} < {MIN_BYTES} (dev binary?)")
+              for m in REQUIRED_MARKERS:
+                  if m not in raw:
+                      raise SystemExit(f"::error::{name}: missing public marker {m!r}")
+              for m in FORBIDDEN_DEV_MARKERS:
+                  if m in raw:
+                      raise SystemExit(f"::error::{name}: forbidden dev marker {m!r}")
+              if is_linux:
+                  help_res = subprocess.run(["./quack", "--help"], text=True, capture_output=True)
+                  if help_res.returncode != 0:
+                      raise SystemExit(f"::error::./quack --help failed (rc={help_res.returncode})")
+                  missing = [c for c in REQUIRED_PUBLIC_CMDS if not has_token(help_res.stdout, c)]
+                  if missing:
+                      raise SystemExit(f"::error::./quack --help missing public commands: {missing}")
+                  forbidden = [c for c in FORBIDDEN_DEV_CMDS if has_token(help_res.stdout, c)]
+                  if forbidden:
+                      raise SystemExit(f"::error::./quack --help exposes forbidden dev commands: {forbidden}")
+                  for sub in ("annotate", "activate", "status"):
+                      sub_res = subprocess.run(["./quack", sub, "--help"], text=True, capture_output=True)
+                      if sub_res.returncode != 0:
+                          raise SystemExit(f"::error::./quack {sub} --help failed (rc={sub_res.returncode})")
+              proc = subprocess.Popen(
+                  ["objdump", "-d", name],
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.PIPE,
+                  text=True,
+                  encoding="utf-8",
+                  errors="replace",
+              )
+              assert proc.stdout is not None
+              kmask = zmm = ymm = 0
+              for line in proc.stdout:
+                  if "%" in line:
+                      kmask += len(RE_KMASK.findall(line))
+                      zmm += len(RE_ZMM.findall(line))
+                      ymm += len(RE_YMM.findall(line))
+              err = proc.stderr.read() if proc.stderr else ""
+              rc = proc.wait()
+              if rc != 0:
+                  raise SystemExit(f"::error::objdump -d {name} failed (rc={rc}): {err}")
+              print(f"Verified {name}: size={len(raw):,} B, kmask={kmask}, zmm={zmm}, ymm={ymm}")
+              if kmask > MAX_KMASK or zmm > MAX_ZMM or ymm > MAX_YMM:
+                  raise SystemExit(
+                      f"::error::{name}: excessive AVX-512/AVX2 instructions "
+                      f"(kmask={kmask}/{MAX_KMASK}, zmm={zmm}/{MAX_ZMM}, ymm={ymm}/{MAX_YMM})"
+                  )
+          PY
 
           RAW_TAG="$(printf '%s' "${INPUT_TAG}" | tr '\r\n' '  ' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
           if [ -n "${RAW_TAG}" ]; then
