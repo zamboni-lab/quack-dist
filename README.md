@@ -28,12 +28,12 @@ No external Python installation, RDKit runtime, CUDA toolkit, or external model 
 A valid **`.lic` certificate file** is **required** to execute `quack`. Each run verifies your `.lic` certificate online against the Zamboni Lab licensing server, which uses it to monitor usage and enforce per-license quotas and rate limits (failing closed with exit code `77` if the server is unreachable or your quota is exhausted). Run `quack status` at any time to inspect your active `.lic` file, tier, expiry, and remaining quota.
 
 - **Automatic `public-anon` License (`public.lic`, no token needed)**:
-  - You do not need to request a license in advance to evaluate `quack`. On your first `quack annotate` or `quack movie` run when no dedicated `quack.lic` is present, `quack` **automatically generates and activates** an anonymous, machine-bound **`public-anon`** certificate (`public.lic`, 1 machine) over an encrypted channel and caches it at `%APPDATA%\zamboni-quack\public.lic` (Windows) or `$XDG_CONFIG_HOME/zamboni-quack/public.lic` / `~/.config/zamboni-quack/public.lic` (Linux/WSL2).
+  - You do not need to request a license in advance to evaluate `quack`. On your first `quack annotate` or `quack depict movie` run when no dedicated `quack.lic` is present, `quack` **automatically generates and activates** an anonymous, machine-bound **`public-anon`** certificate (`public.lic`, 1 machine) over an encrypted channel and caches it at `%APPDATA%\zamboni-quack\public.lic` (Windows) or `$XDG_CONFIG_HOME/zamboni-quack/public.lic` / `~/.config/zamboni-quack/public.lic` (Linux/WSL2).
   - Default fair-use limits monitored under `public-anon`: **30 queries/day** and **2 queries/minute**.
   - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, up to 4 energies, and table/CSV/TSV/JSON output with a fixed **60-second delay**.
-  - Allows restricted **`movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together, minimum **30-minute hold** before disk release).
+  - Allows restricted **`depict movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together, minimum **30-minute hold** before disk release).
 - **Collaboration / Dedicated License (`quack.lic` via `quack activate`)**:
-  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict`, `movie` across all modalities/resolutions without hold, `ccs`, `rt`, `uv`, `qm`, `depict`, `landscape`, `depict-ccs`, `finger-id`, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
+  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict ms`, `predict ccs`, `predict rt`, `predict qm`, `predict uv`, `predict fp`, `calibrate rt` / `tune rt`, `depict tree`, `depict energy`, `depict ccs`, `depict movie` across all modalities/resolutions without hold, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
   - Override default certificate locations with `--license <PATH>` or `QUACK_LICENSE_FILE` (for `quack.lic`), and `QUACK_PUBLIC_LICENSE_FILE` (for auto-generated `public.lic`).
   - Run `quack deactivate` (alias `reset`) to remove a local `quack.lic` and revert to automatic `public-anon` mode.
 
@@ -41,14 +41,14 @@ A valid **`.lic` certificate file** is **required** to execute `quack`. Each run
 
 ## Quick Start
 
-### 1. Public `annotate` & `movie` (Auto-Enrolls `public-anon`)
+### 1. Public `annotate` & `depict movie` (Auto-Enrolls `public-anon`)
 
 ```powershell
 # Automatically generates public-anon (public.lic) on first run; single-compound CID `full` annotate (60-second delay)
 .\quack.exe annotate -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -f examples\caffeine_cid_peaks.txt
 
 # Public 3D Cinema: CID + EAD 12/24 eV only -> 4K MP4 + HTML (30-min wait before release)
-.\quack.exe movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine -o caffeine_free
+.\quack.exe depict movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine -o caffeine_free
 
 # Linux / WSL2
 chmod +x ./quack
@@ -66,31 +66,31 @@ chmod +x ./quack
 ### 3. Licensed Modality Examples
 
 ```powershell
-# Interactive offline HTML5 3D Cinema (all 7 modalities: CID, HCD, EAD 12/24 eV, UVPD 213/266/355 nm; zero delay)
-.\quack.exe movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine --html -o caffeine_movie.html
-
-# 4K / 1080p MP4 Video or split-screen --compare duel (--html, --mp4, --both, --json; zero delay)
-.\quack.exe movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
-.\quack.exe movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
-
 # MS/MS spectrum prediction (EAD, CID, HCD, UVPD, EI, ECD, or MSn pipeline -> text, json, msp, msp.zip, lib3, mgf)
-.\quack.exe predict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 12,16,20 --format json -o caffeine_ead.json
-.\quack.exe predict -i examples\compounds.smi -m cid -e 15,30,45 -o library.lib3
-.\quack.exe predict -c "CCO" --msn "CID 25 -> EAD 18"
+.\quack.exe predict ms -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 12,16,20 --format json -o caffeine_ead.json
+.\quack.exe predict ms -i examples\compounds.smi -m cid -e 15,30,45 -o library.lib3
+.\quack.exe predict ms -c "CCO" --msn "CID 25 -> EAD 18"
 
-# Ion Mobility CCS, LC Retention Time, UVPD Activation, QM Properties, Depiction, FingerID, SELFIES
-.\quack.exe ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --protomer auto
-.\quack.exe rt -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --column rplc
-.\quack.exe uv activate -c "COc1cc2ccc(=O)oc2cc1O" -w 266
-.\quack.exe uv resolve --smiles "Oc1ccccc1C(=O)O;Oc1cccc(O)c1C(=O)O" --wavelengths 213,266
-.\quack.exe qm -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --format svg -o caffeine_tree.svg
-.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --color-by mz -o caffeine_tree.png
-.\quack.exe landscape -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --unit kJ/mol -o caffeine_energy.html
-.\quack.exe depict -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --style energy -o caffeine_pes.svg
-.\quack.exe depict-ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --resolution 200 --color-by ccs -o caffeine_ccs_ms2.html
-.\quack.exe ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --format html -o caffeine_ccs.html
-.\quack.exe finger-id --peaks "138.066:1000,110.071:320,83.060:110" --precursor-mz 195.0877 --formula C8H10N4O2
+# Ion Mobility CCS, LC Retention Time (with reusable calibration model), UVPD Activation, QM Properties, FingerID, SELFIES
+.\quack.exe predict ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --protomer auto
+.\quack.exe calibrate rt -i standards.tsv --column rplc -o rplc_model.json
+.\quack.exe predict rt -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --column rplc
+.\quack.exe predict rt -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --model rplc_model.json
+.\quack.exe predict uv -c "COc1cc2ccc(=O)oc2cc1O" -w 266
+.\quack.exe predict qm -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
+.\quack.exe predict fp --peaks "138.066:1000,110.071:320,83.060:110" --precursor-mz 195.0877 --formula C8H10N4O2
+
+# Fragmentation Trees, PES Energy Landscapes, CCS x MS2 Maps, and Interactive Offline HTML5 / 4K MP4 3D Cinema (zero delay)
+.\quack.exe depict tree -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --format svg -o caffeine_tree.svg
+.\quack.exe depict tree -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --color-by mz -o caffeine_tree.png
+.\quack.exe depict energy -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --unit kJ/mol -o caffeine_energy.html
+.\quack.exe depict energy -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --format svg -o caffeine_pes.svg
+.\quack.exe depict ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --resolution 200 --color-by ccs -o caffeine_ccs_ms2.html
+.\quack.exe depict movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine --html -o caffeine_movie.html
+.\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
+.\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
+
+# SELFIES conversion & SQLite .lib3 export
 .\quack.exe selfies -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
 .\quack.exe msp2lib3 -i spectra.msp.zip -o spectra.lib3
 ```
@@ -100,16 +100,21 @@ chmod +x ./quack
 ## Commands Summary
 
 - `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`).
-- `predict`: Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn`.
-- `movie`: Generate self-contained offline HTML5 3D activation & dissociation cinema players (`--modality <METHOD:ENERGY>`, default all 6 modalities).
-- `ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`), or render coordinated CCS × MS² depictions (`html`, `svg`).
-- `rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`).
-- `uv`: `uv activate` (chromophore photoactivation) and `uv resolve` (isomer wavelength differentiation).
-- `qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
-- `depict`: Render publication-grade depictions across `--style tree` (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`), `--style energy` (`svg`, `html`, `json`), and `--style ccs` (`html`, `svg`, `json`).
-- `landscape` (aliases `energy`, `pes`): Render reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
-- `depict-ccs` (aliases `ccs-ms2`, `ccs-map`, `im-ms2`): Render interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
-- `finger-id`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
+- `predict`: First-principles property and spectrum predictions:
+  - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn`.
+  - `predict ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`).
+  - `predict rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`, or `--model` JSON).
+  - `predict qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
+  - `predict uv`: Predict Boltzmann-weighted chromophore UVPD absorption and surgical bond activation.
+  - `predict fp`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
+- `calibrate` (alias `tune`):
+  - `calibrate rt`: Fit and save a reusable LC retention-time calibration model JSON from experimental standards.
+- `depict`: Render publication-grade visualizations and interactive viewers:
+  - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`).
+  - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
+  - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
+  - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
+- `selfies` / `msp2lib3`: Convert SMILES ↔ SELFIES / Group-SELFIES / 3D-SELFIES, and convert `.msp` / `.msp.zip` libraries into SQLite `.lib3`.
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.

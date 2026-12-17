@@ -131,15 +131,8 @@ jobs:
           REQUIRED_PUBLIC_CMDS = (
               "annotate",
               "predict",
-              "movie",
-              "ccs",
-              "rt",
-              "uv",
-              "qm",
+              "calibrate",
               "depict",
-              "landscape",
-              "depict-ccs",
-              "finger-id",
               "selfies",
               "msp2lib3",
               "activate",
@@ -150,6 +143,9 @@ jobs:
               "uv-activate",
               "uvpd-activate",
               "uv-resolve",
+              "landscape",
+              "depict-ccs",
+              "finger-id",
               "export-gnn3d-data",
               "eval-nist2020",
               "build-cid-lib",
@@ -188,10 +184,29 @@ jobs:
                   forbidden = [c for c in FORBIDDEN_DEV_CMDS if has_token(help_res.stdout, c)]
                   if forbidden:
                       raise SystemExit(f"::error::./quack --help exposes forbidden dev commands: {forbidden}")
-                  for sub in ("annotate", "activate", "status"):
+                  for sub in ("annotate", "predict", "calibrate", "depict", "activate", "status"):
                       sub_res = subprocess.run(["./quack", sub, "--help"], text=True, capture_output=True)
                       if sub_res.returncode != 0:
                           raise SystemExit(f"::error::./quack {sub} --help failed (rc={sub_res.returncode})")
+                  pred_help = subprocess.run(["./quack", "predict", "--help"], text=True, capture_output=True)
+                  if pred_help.returncode != 0:
+                      raise SystemExit(f"::error::./quack predict --help failed (rc={pred_help.returncode})")
+                  for req_pred in ("ms", "ccs", "rt", "qm", "uv", "fp"):
+                      if not has_token(pred_help.stdout, req_pred):
+                          raise SystemExit(f"::error::./quack predict --help missing subcommand: {req_pred}")
+                  if has_token(pred_help.stdout, "resolve"):
+                      raise SystemExit("::error::./quack predict --help unexpectedly exposes 'resolve'")
+                  cal_help = subprocess.run(["./quack", "calibrate", "--help"], text=True, capture_output=True)
+                  if cal_help.returncode != 0:
+                      raise SystemExit(f"::error::./quack calibrate --help failed (rc={cal_help.returncode})")
+                  if not has_token(cal_help.stdout, "rt"):
+                      raise SystemExit("::error::./quack calibrate --help missing subcommand: rt")
+                  dep_help = subprocess.run(["./quack", "depict", "--help"], text=True, capture_output=True)
+                  if dep_help.returncode != 0:
+                      raise SystemExit(f"::error::./quack depict --help failed (rc={dep_help.returncode})")
+                  for req_dep in ("tree", "energy", "ccs", "movie"):
+                      if not has_token(dep_help.stdout, req_dep):
+                          raise SystemExit(f"::error::./quack depict --help missing subcommand: {req_dep}")
               proc = subprocess.Popen(
                   ["objdump", "-d", name],
                   stdout=subprocess.PIPE,
