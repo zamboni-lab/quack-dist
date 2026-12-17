@@ -4,7 +4,7 @@
 
 # QUACK
 
-**`quack`** is a standalone, self-contained executable suite for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
+**`quack`** is a standalone, self-contained executable suite (`v1.2.33`) for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Electrospray Ionization Efficiency (`IE`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
 
 **Copyright & License**: (c) 2026 Zamboni Lab, ETH Zurich — released under the **QUACK Noncommercial Binary License 1.0** (noncommercial academic/evaluation use only; no commercial services, redistribution, reverse engineering, or license circumvention; commercial licenses via Zamboni Lab / ETH Zurich). See [`LICENSE`](LICENSE).
 
@@ -33,7 +33,7 @@ A valid **`.lic` certificate file** is **required** to execute `quack`. Each run
   - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, up to 4 energies, and table/CSV/TSV/JSON output with a fixed **60-second delay**.
   - Allows restricted **`depict movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together, minimum **30-minute hold** before disk release).
 - **Collaboration / Dedicated License (`quack.lic` via `quack activate`)**:
-  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict ms`, `predict ccs`, `predict rt`, `predict qm`, `predict uv`, `predict fp`, `calibrate rt` / `tune rt`, `depict tree`, `depict energy`, `depict ccs`, `depict movie` across all modalities/resolutions without hold, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
+  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict ms`, `predict ccs`, `predict rt`, `predict qm`, `predict uv`, `predict ie`, `predict fp`, `predict all`, `calibrate rt` / `tune rt`, `depict tree`, `depict energy`, `depict ccs`, `depict movie` across all modalities/resolutions without hold, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
   - Override default certificate locations with `--license <PATH>` or `QUACK_LICENSE_FILE` (for `quack.lic`), and `QUACK_PUBLIC_LICENSE_FILE` (for auto-generated `public.lic`).
   - Run `quack deactivate` (alias `reset`) to remove a local `quack.lic` and revert to automatic `public-anon` mode.
 
@@ -71,14 +71,16 @@ chmod +x ./quack
 .\quack.exe predict ms -i examples\compounds.smi -m cid -e 15,30,45 -o library.lib3
 .\quack.exe predict ms -c "CCO" --msn "CID 25 -> EAD 18"
 
-# Ion Mobility CCS, LC Retention Time (with reusable calibration model), UVPD Activation, QM Properties, FingerID, SELFIES
+# Ion Mobility CCS, LC Retention Time (with reusable calibration model), UVPD Activation, ESI IE, QM Properties, FingerID, Single-Pass All, SELFIES
 .\quack.exe predict ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --protomer auto
 .\quack.exe calibrate rt -i standards.tsv --column rplc -o rplc_model.json
 .\quack.exe predict rt -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --column rplc
 .\quack.exe predict rt -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --model rplc_model.json
 .\quack.exe predict uv -c "COc1cc2ccc(=O)oc2cc1O" -w 266
+.\quack.exe predict ie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --modifier mecn --organic-pct 80 --ph 2.7 --format json
 .\quack.exe predict qm -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
 .\quack.exe predict fp --peaks "138.066:1000,110.071:320,83.060:110" --precursor-mz 195.0877 --formula C8H10N4O2
+.\quack.exe predict all -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m cid --column rplc --modifier mecn --format json -o caffeine_all.json
 
 # Fragmentation Trees, PES Energy Landscapes, CCS x MS2 Maps, and Interactive Offline HTML5 / 4K MP4 3D Cinema (zero delay)
 .\quack.exe depict tree -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --method ead --format svg -o caffeine_tree.svg
@@ -103,7 +105,9 @@ chmod +x ./quack
   - `predict rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`, or `--model` JSON).
   - `predict qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
   - `predict uv`: Predict Boltzmann-weighted chromophore UVPD absorption and surgical bond activation.
+  - `predict ie`: Predict electrospray ionization efficiency ($\log_{10}\text{IE}$ and relative $\text{IE}$) from 3D physics and mobile-phase conditions (`--polarity`, `--modifier`, `--organic-pct`, `--ph`, `--nh4`).
   - `predict fp`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
+  - `predict all`: Single-pass prediction of MS/MS, CCS, RT, IE, and precursor QM sharing 3D molecular geometry (`--method`, `--column`, `--solvent`, `--modifier`, `--format`).
 - `depict`: Render publication-grade visualizations and interactive viewers:
   - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`).
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
