@@ -90,9 +90,6 @@ chmod +x ./quack
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
 
-# SELFIES conversion & SQLite .lib3 export
-.\quack.exe selfies -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-.\quack.exe msp2lib3 -i spectra.msp.zip -o spectra.lib3
 ```
 
 ---
@@ -107,14 +104,11 @@ chmod +x ./quack
   - `predict qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
   - `predict uv`: Predict Boltzmann-weighted chromophore UVPD absorption and surgical bond activation.
   - `predict fp`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
-- `calibrate` (alias `tune`):
-  - `calibrate rt`: Fit and save a reusable LC retention-time calibration model JSON from experimental standards.
 - `depict`: Render publication-grade visualizations and interactive viewers:
   - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`).
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
   - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
   - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
-- `selfies` / `msp2lib3`: Convert SMILES ↔ SELFIES / Group-SELFIES / 3D-SELFIES, and convert `.msp` / `.msp.zip` libraries into SQLite `.lib3`.
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.
