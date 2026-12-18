@@ -28,13 +28,11 @@ No external Python installation, RDKit runtime, CUDA toolkit, or external model 
 A valid **`.lic` certificate file** is **required** to execute `quack`. Each run verifies your `.lic` certificate online against the Zamboni Lab licensing server, which uses it to monitor usage and enforce per-license quotas and rate limits (failing closed with exit code `77` if the server is unreachable or your quota is exhausted). Run `quack status` at any time to inspect your active `.lic` file, tier, expiry, and remaining quota.
 
 - **Automatic `public-anon` License (`public.lic`, no token needed)**:
-  - You do not need to request a license in advance to evaluate `quack`. On your first `quack annotate` or `quack depict movie` run when no dedicated `quack.lic` is present, `quack` **automatically generates and activates** an anonymous, machine-bound **`public-anon`** certificate (`public.lic`, 1 machine) over an encrypted channel and caches it at `%APPDATA%\zamboni-quack\public.lic` (Windows) or `$XDG_CONFIG_HOME/zamboni-quack/public.lic` / `~/.config/zamboni-quack/public.lic` (Linux/WSL2).
   - Default fair-use limits monitored under `public-anon`: **30 queries/day** and **2 queries/minute**.
-  - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, up to 4 energies, and table/CSV/TSV/JSON output with a fixed **60-second delay**.
-  - Allows restricted **`depict movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together, minimum **30-minute hold** before disk release).
+  - Allows **`annotate`** for **1 compound at a time** (`-c <SMILES>` or single-record `.mol`/`.sdf`/`.xyz`), default **`cid`** method, **`full`** preset, **`3d`** geometry, single adduct, up to 4 energies, and table/CSV/TSV/JSON output.
+  - Allows restricted **`depict movie`** (`CID` and `EAD 12/24 eV` only, 4K UHD `3840x2160` MP4 + HTML together).
 - **Collaboration / Dedicated License (`quack.lic` via `quack activate`)**:
-  - Issued for **research collaborations** and licensed partners; unlocks all computational modalities (`predict ms`, `predict ccs`, `predict rt`, `predict qm`, `predict uv`, `predict ie`, `predict fp`, `predict all`, `calibrate rt` / `tune rt`, `depict tree`, `depict energy`, `depict ccs`, `depict movie` across all modalities/resolutions without hold, `selfies`, `msp2lib3`), multistage `--msn` pipelines, high-throughput batch processing, closed-world isomer lookup, and `.msp.zip` / `.lib3` exports according to the group policy bound to your `.lic`.
-  - Override default certificate locations with `--license <PATH>` or `QUACK_LICENSE_FILE` (for `quack.lic`), and `QUACK_PUBLIC_LICENSE_FILE` (for auto-generated `public.lic`).
+  - Issued for **research collaborations** and licensed partners.
   - Run `quack deactivate` (alias `reset`) to remove a local `quack.lic` and revert to automatic `public-anon` mode.
 
 ---
