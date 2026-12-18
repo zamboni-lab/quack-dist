@@ -114,3 +114,54 @@ chmod +x ./quack
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.
+
+---
+
+## Representative Benchmarks
+
+Representative validation results across four modalities (**`MS2`**, **`CCS`**, **`IE`**, and blind **`IRIS`** fragment structure verification) — with full plots, tables, and scope caveats — are collected in **[`BENCHMARKS.md`](BENCHMARKS.md)**:
+
+| Modality | Representative Benchmark | Headline Result | Speed / Latency | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| **MS² Spectra** | `NIST2020` (`stride=10`, ~99k held-out spectra, all adducts) | `[M+H]+ 10–50 V`: `Cos 0.622`, `WtCov 87.1%`<br>`[M-H]- 10–50 V`: `Cos 0.595`, `WtCov 83.3%`<br>`ALL` (`+` / `-`): `Cos 0.493` / `0.536`, `WtCov 80.2%` | `866–1,758 spec/s` GPU (`gnn3d`)<br>`70,177 spec/s` GPU (`no prior`) | [MS² Benchmark](BENCHMARKS.md#1-tandem-mass-spectrometry-ms2--nist2020) |
+| **CCS** | Enveda-180 `timsTOF Pro 2` ($N=500$, 8 adducts) & 7 IM-MS/MS studies ($n=358$ prec / $359$ frag) | Enveda: `MedRE 1.62%`, `MAE 3.53 Å²`, `r = 0.988`<br>IM-MS/MS Prec `MedRE 1.39%` / Frag `2.33%` | `119.7 µs/ion` (CPU) | [CCS Benchmark](BENCHMARKS.md#2-ion-mobility-collision-cross-section-ccs) |
+| **ESI IE** | KruveLab + `MS2Quant` 13-lab + OOD (`12,495` measurements) | `Official SPLIT`: `0.898` built-in (`0.801` ens) vs. `0.950` RF<br>13-Lab LODO median $\rho = 0.530$ vs. `0.418` FP | `0.211–0.252 ms/call` (CPU) | [IE Benchmark](BENCHMARKS.md#3-electrospray-ionization-efficiency-ie) |
+| **IRIS MS²** | 149 blind gas-phase IR-verified MS² ions (`4` cold cohorts) | Pooled (`n=149`): **`69.8%` Top-1** (`104/149`), **`85.9%` Top-5** (`auto`) / **`87.9%` Top-5** (`tb`) | `210–388 ms` (`tb`) / `260–1,287 ms` (`auto`) | [IRIS Benchmark](BENCHMARKS.md#4-blind-gas-phase-ir-spectroscopy-iris--irmpd-ms-structure-verification) |
+
+---
+
+## Fragmentation Maps & Interactive Visualizations
+
+QUACK generates publication-grade 2D fragmentation pathways, reaction-coordinate Potential Energy Surfaces (PES), coordinated `CCS × MS2` ion-mobility heatmaps, and interactive 3D activation/dissociation cinema directly from SMILES or structure files (`svg`, `html`, `png`, `mp4`, `json`).
+
+### Live Interactive Examples & Blog Walkthroughs
+
+Explore interactive HTML5 maps (zoomable trees, spectrum-first views, protomer/isomer explorers, energy landscapes, and 4K dissociation movies) on the Zamboni Lab blog:
+
+- **[Visualizing MS/MS fragmentation](https://metabolomics.blog/2026/12/visualizing-ms2/)** — interactive 2D trees, PES energy landscapes, protomer explorers, CCS × MS² maps, and 4K MP4 dissociation cinema.
+- **[The Fragmentome](https://metabolomics.blog/2026/11/the-fragmentome/)** — large-scale NIST2020 and MultiMS2 tandem-MS evaluation across physics and deep-learning predictors.
+- **[First-principles calculation of multimodal spectroscopy data in milliseconds](https://metabolomics.blog/2026/10/quack-spectroscopy/)** — overview of QUACK's multi-modal quantum-chemical architecture.
+
+### 1. Mechanistic Fragmentation Tree (`depict tree`)
+
+```powershell
+.\quack.exe depict tree -c "NC(=O)NCCC[C@H](N)C(=O)O" --name Citrulline --method cid --orientation left-right --max-nodes 8 --format svg -o citrulline_tree.svg
+```
+
+![Citrulline CID Fragmentation Tree](assets/maps/map_fragmentation_tree.png)
+
+### 2. Potential Energy Surface Landscape (`depict energy`)
+
+```powershell
+.\quack.exe depict energy -c "CC(=O)Oc1ccccc1C(=O)O" -n Aspirin -m cid -e 25 --unit kJ/mol --format svg -o aspirin_pes.svg
+```
+
+![Aspirin CID Potential Energy Surface](assets/maps/map_energy_landscape.png)
+
+### 3. Coordinated CCS × MS² Heatmap & Mobilogram (`depict ccs`)
+
+```powershell
+.\quack.exe depict ccs -c "NC(=O)NCCC[C@H](N)C(=O)O" -n Citrulline --protomers auto --resolution 200 --format svg -o citrulline_ccs_ms2.svg
+```
+
+![Citrulline CCS x MS2 Map](assets/maps/map_ccs_ms2.png)
