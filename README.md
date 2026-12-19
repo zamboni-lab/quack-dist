@@ -198,6 +198,10 @@ Compare an experimental scan against the predicted spectrum, click unexplained p
   --observed peaks.tsv --format svg -o benzophenone_missing.svg
 ```
 
+![Benzophenone Missing Peak Explorer](assets/maps/map_missing_peaks.png)
+
+Interactive HTML5 example: [`assets/maps/map_missing_peaks.html`](assets/maps/map_missing_peaks.html)
+
 ### 5. Energy-Resolved Fragmentation Map (`depict erms`)
 
 Visualize an interactive `m/z × collision-energy` heatmap with precursor survival (`E50`), fragment appearance (`E_app`), peak (`E_max`), and disappearance (`E_dis`) breakdown curves, TIC vs. base-peak normalization toggle, and live spectrum slicing.
@@ -207,6 +211,10 @@ Visualize an interactive `m/z × collision-energy` heatmap with precursor surviv
 .\quack.exe depict erms -c "CC(=O)Oc1ccccc1C(=O)O" -m cid --max-ions 16 --format svg -o aspirin_erms.svg
 ```
 
+![Aspirin Energy-Resolved Fragmentation Map](assets/maps/map_erms.png)
+
+Interactive HTML5 example: [`assets/maps/map_erms.html`](assets/maps/map_erms.html)
+
 ### 6. Charge and Radical Movie (`depict charge-movie`)
 
 Scrub or play an interactive 2D/3D HTML5 canvas animation stepping through precursor equilibrium, electron impact and charge increase (`z → z+1` / `z−1`, with GFN2-xTB vertical IE₂ when available), mobile `H⁺` proton migration arcs, radical spin-density waves (`•`), and subsequent bond dissociation synchronized with the emerging MS/MS spectrum.
@@ -215,6 +223,10 @@ Scrub or play an interactive 2D/3D HTML5 canvas animation stepping through precu
 .\quack.exe depict charge-movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 20 --name Caffeine -o caffeine_charge_movie.html
 .\quack.exe depict charge-movie -c "CC(=O)Oc1ccccc1C(=O)O" -m ead -e 24 --frames 200 --theme light -o aspirin_charge_movie.html
 ```
+
+![Caffeine Charge and Radical Movie](assets/maps/map_charge_movie.png)
+
+Interactive HTML5 example: [`assets/maps/map_charge_movie.html`](assets/maps/map_charge_movie.html)
 
 ### 7. Isomer Discrimination Dashboard (`depict isomers`)
 
@@ -226,6 +238,10 @@ Compare two competing constitutional isomers side by side with shared vs. unique
 .\quack.exe depict isomers -a "Cc1ccccc1O" -b "Cc1ccc(O)cc1" -m cid --format svg -o cresol_isomers.svg
 ```
 
+![o-Cresol vs p-Cresol Isomer Discrimination Dashboard](assets/maps/map_isomers.png)
+
+Interactive HTML5 example: [`assets/maps/map_isomers.html`](assets/maps/map_isomers.html)
+
 ### 8. Reaction Flux Sankey (`depict sankey`)
 
 Animate the redistribution of ion current through competing fragmentation pathways as activation energy sweeps across the grid, with mechanism or generation coloring, flow particles, and per-node population sparklines.
@@ -234,6 +250,10 @@ Animate the redistribution of ion current through competing fragmentation pathwa
 .\quack.exe depict sankey -c "CCC(=O)N(C1CCN(CC1)CCC2=CC=CC=C2)C3=CC=CC=C3" -m cid -e 10,20,30,40,55 --name Fentanyl -o fentanyl_sankey.html
 .\quack.exe depict sankey -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead --max-nodes 12 --format svg -o caffeine_sankey.svg
 ```
+
+![Fentanyl Reaction Flux Sankey](assets/maps/map_sankey.png)
+
+Interactive HTML5 example: [`assets/maps/map_sankey.html`](assets/maps/map_sankey.html)
 
 ### 9. MSⁿ Experiment Designer (`depict msn-designer`)
 
@@ -244,3 +264,7 @@ Screen shared, ambiguous MS² fragment ions across 2–6 competing candidate str
   --ms2-method cid --ms3-methods cid,ead,uvpd -o cresol_msn.html
 .\quack.exe depict msn-designer -c "Cc1ccccc1O,Cc1ccc(O)cc1" --ms2-method cid --ms3-methods cid,ead --format svg -o cresol_msn.svg
 ```
+
+![Cresol MSn Experiment Designer](assets/maps/map_msn_designer.png)
+
+Interactive HTML5 example: [`assets/maps/map_msn_designer.html`](assets/maps/map_msn_designer.html)

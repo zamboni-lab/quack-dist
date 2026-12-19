@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Fentanyl — QUACK</title>
+<style>
+  :root {
+    --bg: #f6f8fa; --surface: #ffffff; --surface2: #f1f5f9; --ink: #0f172a;
+    --muted: #526277; --border: #dbe3ec; --axis: #64748b; --grid: #e5ecf2;
+    --accent: #0f766e; --accent-soft: #ccfbf1; --accent2: #c2410c; --accent2-soft: #ffedd5;
+    --warn: #b45309; --warn-soft: #fef3c7; --violet: #6d28d9; --shadow: 0 2px 12px rgba(15,23,42,0.06);
+  }
+  html[data-theme="dark"] {
+    --bg: #070d19; --surface: #0f172a; --surface2: #162033; --ink: #f1f5f9;
+    --muted: #94a3b8; --border: #22304a; --axis: #64748b; --grid: #1b2840;
+    --accent: #2dd4bf; --accent-soft: rgba(45,212,191,0.16); --accent2: #fb7185; --accent2-soft: rgba(251,113,133,0.16);
+    --warn: #fbbf24; --warn-soft: rgba(251,191,36,0.15); --violet: #a78bfa; --shadow: 0 6px 24px rgba(0,0,0,0.45);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; }
+  .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; font-weight: 700; }
+  .brand h1 span { color: var(--accent); }
+  .brand small { color: var(--muted); font-size: 12px; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  main { max-width: 1520px; margin: 0 auto; padding: 18px 22px 42px; display: flex; flex-direction: column; gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .grid-main { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, input[type="number"], input[type="text"] {
+    font: inherit; color: var(--ink); background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; transition: background 0.12s, border-color 0.12s;
+  }
+  button { cursor: pointer; font-weight: 500; }
+  button:hover { border-color: var(--accent); }
+  button.active { background: var(--accent); color: #042f2e; border-color: var(--accent); font-weight: 600; }
+  html[data-theme="light"] button.active { color: #ffffff; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; background: var(--surface2); border: 1px solid var(--border); color: var(--ink);
+  }
+  .pill.a { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .pill.b { background: var(--accent2-soft); border-color: var(--accent2); color: var(--accent2); }
+  .pill.w { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+  .muted { color: var(--muted); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-wrap: anywhere; }
+  .table-wrap { overflow-x: auto; max-height: 400px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 9px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { position: sticky; top: 0; background: var(--surface2); color: var(--muted); font-weight: 600; z-index: 1; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover { background: var(--surface2); }
+  tr.selected { background: var(--accent-soft); }
+  .mol-box { background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 6px; display: flex; align-items: center; justify-content: center; min-height: 110px; }
+  html[data-theme="dark"] .mol-box { background: #0b1220; }
+  .mol-box svg { max-width: 100%; height: auto; display: block; }
+  svg.plot { width: 100%; height: auto; display: block; }
+  svg.plot text { fill: var(--ink); font-family: inherit; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+  .kpi { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .kpi .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi .val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px 0 24px; }
+  @media (max-width: 960px) { .grid2, .grid-main { grid-template-columns: 1fr; } main { padding: 12px; } }
+  
+@keyframes qFlowDash { to { stroke-dashoffset: -48; } }
+.flow-anim { stroke-dasharray: 8 16; animation: qFlowDash 1.4s linear infinite; }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>QUACK <span>·</span> Fentanyl</h1>
+    <small>C22H28N2O · CID (V) · Source: cid_dag</small>
+  </div>
+  <div class="toolbar">
+    <button id="q-theme-btn" type="button" title="Toggle light/dark theme">Theme</button>
+    <button id="q-export-json" type="button" title="Download embedded report JSON">Export JSON</button>
+  </div>
+</header>
+<main>
+
+<section class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="row" style="flex:1;min-width:260px">
+      <button id="sk-play" type="button" class="active">Play Sweep</button>
+      <span class="muted" style="font-size:12px">Energy:</span>
+      <input id="sk-slider" type="range" min="0" max="1" step="0.005" value="0.35" style="flex:1"/>
+      <strong id="sk-e-lbl" style="min-width:74px;text-align:right"></strong>
+    </div>
+    <div class="row">
+      <button id="sk-col-mech" class="active" type="button">Color: Mechanism</button>
+      <button id="sk-col-gen" type="button">Color: Generation</button>
+      <button id="sk-particles" class="active" type="button">Flow Motion</button>
+    </div>
+  </div>
+</section>
+<div class="grid-main">
+  <section class="card">
+    <h2><span>Competing Pathway Flux Redistribution</span><span id="sk-legend" class="row"></span></h2>
+    <div id="sk-canvas"></div>
+  </section>
+  <section class="card">
+    <h2>Pathway Inspector</h2>
+    <div id="sk-inspector"></div>
+  </section>
+</div>
+<section class="card">
+  <h2>Competing Pathways Table</h2>
+  <div class="table-wrap"><table id="sk-table"></table></div>
+</section>
+
+</main>
+<footer>QUACK Interactive Depiction · Zamboni Lab, ETH Zurich · Self-contained offline report</footer>
+<script id="quack-data" type="application/json">{"title":"Fentanyl","smiles":"CCC(=O)N(C1CCN(CC1)CCC2=CC=CC=C2)C3=CC=CC=C3","adduct":"[M+H]+","formula":"C22H28N2O","precursor_mz":337.2274399977501,"method":"CID","energy_unit":"V","flux_source":"cid_dag","energies":[10.0,20.0,30.0,40.0,55.0],"nodes":[{"id":0,"mz":337.2274399977501,"formula":"C22H28N2O","depth":0,"smiles":"O=C(CC)N(C1CCN(CCc2ccccc2)CC1)c3ccccc3","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"145.3\" y1=\"44.3\" x2=\"149.7\" y2=\"57.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"143.8\" y1=\"46.9\" x2=\"146.9\" y2=\"56.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"145.3\" y1=\"44.3\" x2=\"131.5\" y2=\"41.4\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"140.2\" y1=\"68.3\" x2=\"149.7\" y2=\"57.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"140.2\" y1=\"68.3\" x2=\"126.3\" y2=\"65.4\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"138.7\" y1=\"65.7\" x2=\"128.7\" y2=\"63.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"38.0\" y1=\"71.5\" x2=\"28.5\" y2=\"82.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"35.0\" y1=\"71.4\" x2=\"28.1\" y2=\"79.0\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"38.0\" y1=\"71.5\" x2=\"33.7\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"19.8\" y1=\"55.0\" x2=\"10.3\" y2=\"65.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"19.8\" y1=\"55.0\" x2=\"33.7\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"21.3\" y1=\"57.7\" x2=\"31.3\" y2=\"59.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"38.8\" y1=\"34.0\" x2=\"48.3\" y2=\"23.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"39.1\" y1=\"32.8\" x2=\"30.5\" y2=\"31.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"38.6\" y1=\"35.2\" x2=\"29.9\" y2=\"33.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"38.8\" y1=\"34.0\" x2=\"41.4\" y2=\"41.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"126.3\" y1=\"65.4\" x2=\"122.0\" y2=\"51.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"131.5\" y1=\"41.4\" x2=\"122.0\" y2=\"51.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"131.9\" y1=\"44.4\" x2=\"125.0\" y2=\"51.9\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"48.3\" y1=\"23.5\" x2=\"44.0\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"66.5\" y1=\"40.0\" x2=\"80.4\" y2=\"42.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"66.5\" y1=\"40.0\" x2=\"57.0\" y2=\"50.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"61.4\" y1=\"64.0\" x2=\"75.2\" y2=\"66.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"61.4\" y1=\"64.0\" x2=\"57.0\" y2=\"50.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"80.4\" y1=\"42.9\" x2=\"82.9\" y2=\"50.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"75.2\" y1=\"66.9\" x2=\"80.8\" y2=\"60.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"98.6\" y1=\"59.4\" x2=\"108.1\" y2=\"48.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"98.6\" y1=\"59.4\" x2=\"90.0\" y2=\"57.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"28.5\" y1=\"82.0\" x2=\"14.7\" y2=\"79.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"10.3\" y1=\"65.5\" x2=\"14.7\" y2=\"79.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"13.1\" y1=\"66.7\" x2=\"16.2\" y2=\"76.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"122.0\" y1=\"51.9\" x2=\"108.1\" y2=\"48.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"57.0\" y1=\"50.5\" x2=\"48.4\" y2=\"48.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"33.7\" y1=\"58.0\" x2=\"39.2\" y2=\"51.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"25.0\" y=\"31.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eO\u003c/text\u003e\u003ctext x=\"84.8\" y=\"56.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003ctext x=\"43.2\" y=\"48.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003c/svg\u003e","population":[0.8708544969558716,0.4721105098724365,0.21820151805877686,0.01390373706817627,0.0],"max_population":0.8708544969558716},{"id":1,"mz":105.06987671016104,"formula":"C8H9+","depth":3,"smiles":"C[CH+]c1ccccc1","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"85.6\" y1=\"37.7\" x2=\"107.4\" y2=\"32.8\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"85.6\" y1=\"37.7\" x2=\"74.4\" y2=\"73.7\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"79.5\" y1=\"41.3\" x2=\"71.4\" y2=\"67.2\" stroke=\"#111111\" stroke-width=\"1.57\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"85.6\" y1=\"37.7\" x2=\"60.0\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"12.0\" y1=\"54.3\" x2=\"23.2\" y2=\"18.3\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"12.0\" y1=\"54.3\" x2=\"37.6\" y2=\"82.0\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"19.1\" y1=\"54.9\" x2=\"37.5\" y2=\"74.9\" stroke=\"#111111\" stroke-width=\"1.57\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"148.0\" y1=\"57.1\" x2=\"130.8\" y2=\"38.5\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"23.2\" y1=\"18.3\" x2=\"60.0\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"29.4\" y1=\"21.8\" x2=\"55.9\" y2=\"15.8\" stroke=\"#111111\" stroke-width=\"1.57\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"37.6\" y1=\"82.0\" x2=\"74.4\" y2=\"73.7\" stroke=\"#111111\" stroke-width=\"1.71\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"122.4\" y=\"29.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"14.1\" font-weight=\"500\" fill=\"#111111\"\u003eCH⁺\u003c/text\u003e\u003c/svg\u003e","population":[0.0030339742079377174,0.022296225652098656,0.13621574640274048,0.4752316474914551,0.6528127193450928],"max_population":0.6528127193450928},{"id":2,"mz":188.143376004661,"formula":"C13H18N+","depth":2,"smiles":"[CH+]1CCN(CC1)CCc2ccccc2","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"143.1\" y1=\"30.1\" x2=\"150.0\" y2=\"50.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"141.5\" y1=\"33.8\" x2=\"146.5\" y2=\"48.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"143.1\" y1=\"30.1\" x2=\"122.1\" y2=\"26.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"135.9\" y1=\"66.4\" x2=\"150.0\" y2=\"50.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"135.9\" y1=\"66.4\" x2=\"114.9\" y2=\"62.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"133.5\" y1=\"63.2\" x2=\"118.4\" y2=\"60.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"45.1\" y1=\"29.7\" x2=\"49.6\" y2=\"42.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"45.1\" y1=\"29.7\" x2=\"24.1\" y2=\"25.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"37.9\" y1=\"66.0\" x2=\"47.2\" y2=\"55.4\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"37.9\" y1=\"66.0\" x2=\"16.9\" y2=\"61.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"15.9\" y1=\"34.9\" x2=\"24.1\" y2=\"25.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"12.4\" y1=\"48.8\" x2=\"16.9\" y2=\"61.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"122.1\" y1=\"26.0\" x2=\"108.0\" y2=\"42.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"122.2\" y1=\"30.0\" x2=\"112.0\" y2=\"41.6\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"114.9\" y1=\"62.3\" x2=\"108.0\" y2=\"42.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"57.2\" y1=\"51.0\" x2=\"73.0\" y2=\"54.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"73.0\" y1=\"54.1\" x2=\"87.0\" y2=\"37.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"108.0\" y1=\"42.1\" x2=\"87.0\" y2=\"37.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"10.0\" y=\"42.2\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH⁺\u003c/text\u003e\u003ctext x=\"52.0\" y=\"50.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003c/svg\u003e","population":[0.12267784774303436,0.4810689687728882,0.5905349254608154,0.4133414924144745,0.06449826061725616],"max_population":0.5905349254608154},{"id":3,"mz":79.05422664570104,"formula":"","depth":3,"smiles":"","svg":"","population":[0.0,0.0,0.00027823541313409805,0.010781715624034405,0.10531874001026154],"max_population":0.10531874001026154},{"id":4,"mz":103.05422664570102,"formula":"","depth":3,"smiles":"","svg":"","population":[0.0,0.0,0.0003157195169478655,0.009793444536626339,0.09563038498163223],"max_population":0.09563038498163223},{"id":5,"mz":77.03857658124103,"formula":"","depth":3,"smiles":"","svg":"","population":[0.0,0.0,0.00013166658754926175,0.0023197089321911335,0.02060599811375141],"max_population":0.02060599811375141},{"id":6,"mz":281.20122523470104,"formula":"C19H25N2+","depth":2,"smiles":"[NH2+](C1CCN(CC1)CCc2ccccc2)c3ccccc3","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"150.0\" y1=\"36.4\" x2=\"141.6\" y2=\"48.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"146.9\" y1=\"36.8\" x2=\"140.9\" y2=\"45.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"150.0\" y1=\"36.4\" x2=\"143.8\" y2=\"23.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"129.1\" y1=\"21.9\" x2=\"120.8\" y2=\"33.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"129.1\" y1=\"21.9\" x2=\"143.8\" y2=\"23.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"131.0\" y1=\"24.4\" x2=\"141.5\" y2=\"25.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"16.2\" y1=\"50.7\" x2=\"10.0\" y2=\"37.4\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"17.5\" y1=\"47.8\" x2=\"13.0\" y2=\"38.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"16.2\" y1=\"50.7\" x2=\"30.9\" y2=\"51.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"18.4\" y1=\"25.4\" x2=\"10.0\" y2=\"37.4\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"18.4\" y1=\"25.4\" x2=\"33.0\" y2=\"26.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"20.2\" y1=\"27.8\" x2=\"30.8\" y2=\"28.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"83.1\" y1=\"43.5\" x2=\"97.7\" y2=\"44.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"83.1\" y1=\"43.5\" x2=\"78.3\" y2=\"50.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"81.0\" y1=\"68.9\" x2=\"95.6\" y2=\"70.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"81.0\" y1=\"68.9\" x2=\"77.4\" y2=\"61.2\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"33.0\" y1=\"26.6\" x2=\"39.2\" y2=\"39.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"30.9\" y1=\"51.9\" x2=\"39.2\" y2=\"39.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"30.2\" y1=\"48.9\" x2=\"36.2\" y2=\"40.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"127.0\" y1=\"47.2\" x2=\"122.1\" y2=\"54.2\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"127.0\" y1=\"47.2\" x2=\"120.8\" y2=\"33.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"128.2\" y1=\"44.4\" x2=\"123.7\" y2=\"34.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"127.0\" y1=\"47.2\" x2=\"141.6\" y2=\"48.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"95.6\" y1=\"70.1\" x2=\"104.0\" y2=\"58.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"97.7\" y1=\"44.8\" x2=\"104.0\" y2=\"58.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"112.5\" y1=\"58.8\" x2=\"104.0\" y2=\"58.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"60.1\" y1=\"54.4\" x2=\"69.5\" y2=\"55.2\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"60.1\" y1=\"54.4\" x2=\"53.9\" y2=\"41.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"39.2\" y1=\"39.9\" x2=\"53.9\" y2=\"41.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"118.6\" y=\"59.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eNH₂⁺\u003c/text\u003e\u003ctext x=\"74.7\" y=\"56.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003c/svg\u003e","population":[0.00284460443072021,0.017451032996177673,0.014736609533429146,0.0028192626778036356,0.0],"max_population":0.017451032996177673},{"id":7,"mz":202.122640559771,"formula":"C13H16NO+","depth":3,"smiles":"[CH2+]C(C[CH])N(C(CC)=O)c1ccccc1","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"90.4\" y1=\"70.0\" x2=\"97.3\" y2=\"82.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"90.4\" y1=\"70.0\" x2=\"97.3\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"76.5\" y1=\"46.0\" x2=\"85.1\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"76.5\" y1=\"46.0\" x2=\"69.6\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"73.6\" y1=\"46.5\" x2=\"68.6\" y2=\"55.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"76.5\" y1=\"46.0\" x2=\"69.6\" y2=\"34.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"93.3\" y1=\"51.0\" x2=\"97.3\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"93.3\" y1=\"41.0\" x2=\"97.3\" y2=\"34.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"69.6\" y1=\"58.0\" x2=\"55.8\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"69.6\" y1=\"34.0\" x2=\"55.8\" y2=\"34.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"67.7\" y1=\"36.3\" x2=\"57.7\" y2=\"36.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"97.3\" y1=\"58.0\" x2=\"105.4\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"90.4\" y1=\"22.0\" x2=\"97.3\" y2=\"34.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"90.4\" y1=\"22.0\" x2=\"97.3\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"105.9\" y1=\"32.8\" x2=\"97.3\" y2=\"32.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"105.9\" y1=\"35.2\" x2=\"97.3\" y2=\"35.2\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"55.8\" y1=\"58.0\" x2=\"48.8\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"56.8\" y1=\"55.2\" x2=\"51.8\" y2=\"46.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"55.8\" y1=\"34.0\" x2=\"48.8\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"90.4\" y=\"46.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003ctext x=\"111.2\" y=\"34.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eO\u003c/text\u003e\u003ctext x=\"111.2\" y=\"58.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH₂⁺\u003c/text\u003e\u003c/svg\u003e","population":[0.0001254143426194787,0.0020214556716382504,0.01277955248951912,0.0107674989849329,0.0002786169061437249],"max_population":0.01277955248951912},{"id":8,"mz":98.09642581128101,"formula":"C6H12N+","depth":1,"smiles":"[CH2+]N1CCCCC1","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"121.6\" y1=\"82.0\" x2=\"80.0\" y2=\"82.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"121.6\" y1=\"82.0\" x2=\"142.4\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"121.6\" y1=\"10.0\" x2=\"80.0\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"121.6\" y1=\"10.0\" x2=\"142.4\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"35.1\" y1=\"46.0\" x2=\"52.2\" y2=\"46.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"65.0\" y1=\"36.0\" x2=\"80.0\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"65.0\" y1=\"56.0\" x2=\"80.0\" y2=\"82.0\" stroke=\"#111111\" stroke-width=\"1.88\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"17.6\" y=\"46.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"15.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH₂⁺\u003c/text\u003e\u003ctext x=\"59.2\" y=\"46.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"15.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003c/svg\u003e","population":[0.000020932482584612444,0.0007468801341019571,0.0035020364448428154,0.008587894961237907,0.0038856775499880314],"max_population":0.008587894961237907},{"id":9,"mz":84.08077574682099,"formula":"","depth":1,"smiles":"","svg":"","population":[0.0,0.0001483740343246609,0.002073021838441491,0.007881476543843746,0.008084618486464024],"max_population":0.008084618486464024},{"id":10,"mz":96.080775746821,"formula":"","depth":3,"smiles":"","svg":"","population":[0.0,0.00022593943867832422,0.0011766013922169805,0.003778599901124835,0.007489374838769436],"max_population":0.007489374838769436},{"id":11,"mz":160.112075875741,"formula":"C11H14N+","depth":3,"smiles":"[N+](=[CH])(C[CH2])CCc1ccccc1","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"141.4\" y1=\"25.4\" x2=\"150.0\" y2=\"47.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"139.8\" y1=\"29.5\" x2=\"146.0\" y2=\"45.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"141.4\" y1=\"25.4\" x2=\"118.0\" y2=\"21.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"135.3\" y1=\"65.8\" x2=\"150.0\" y2=\"47.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"135.3\" y1=\"65.8\" x2=\"112.0\" y2=\"62.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"132.5\" y1=\"62.3\" x2=\"115.7\" y2=\"59.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"19.8\" y1=\"27.7\" x2=\"33.3\" y2=\"29.7\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"65.3\" y1=\"55.2\" x2=\"50.0\" y2=\"52.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"65.3\" y1=\"55.2\" x2=\"80.0\" y2=\"36.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"33.3\" y1=\"29.7\" x2=\"39.2\" y2=\"44.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"103.3\" y1=\"40.3\" x2=\"118.0\" y2=\"21.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"107.7\" y1=\"39.6\" x2=\"118.3\" y2=\"26.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"103.3\" y1=\"40.3\" x2=\"112.0\" y2=\"62.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"103.3\" y1=\"40.3\" x2=\"80.0\" y2=\"36.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"33.9\" y1=\"64.3\" x2=\"37.7\" y2=\"59.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"31.5\" y1=\"62.3\" x2=\"35.3\" y2=\"57.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"10.0\" y=\"26.7\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH₂•\u003c/text\u003e\u003ctext x=\"27.2\" y=\"70.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH•\u003c/text\u003e\u003ctext x=\"42.0\" y=\"52.2\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN⁺\u003c/text\u003e\u003c/svg\u003e","population":[0.000018764356354949996,0.000487860495923087,0.0039028984028846025,0.007030062843114138,0.0015334439231082797],"max_population":0.007030062843114138},{"id":12,"mz":82.065125682361,"formula":"","depth":3,"smiles":"","svg":"","population":[0.0,0.0,0.0002673774433787912,0.0016645225696265697,0.005824705120176077],"max_population":0.005824705120176077},{"id":13,"mz":216.13829062423102,"formula":"C14H18NO+","depth":2,"smiles":"[CH2+]CC(C[CH])N(C(CC)=O)c1ccccc1","svg":"\u003csvg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"92\" viewBox=\"0 0 160 92\"\u003e\u003cline x1=\"67.4\" y1=\"55.8\" x2=\"76.2\" y2=\"51.7\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"67.4\" y1=\"55.8\" x2=\"66.1\" y2=\"71.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"65.0\" y1=\"57.7\" x2=\"64.0\" y2=\"68.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"67.4\" y1=\"55.8\" x2=\"54.8\" y2=\"47.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"90.8\" y1=\"28.8\" x2=\"82.0\" y2=\"32.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"91.8\" y1=\"31.0\" x2=\"83.1\" y2=\"35.1\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"99.9\" y1=\"78.3\" x2=\"92.6\" y2=\"73.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"92.6\" y1=\"73.3\" x2=\"93.9\" y2=\"58.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"93.9\" y1=\"58.0\" x2=\"86.3\" y2=\"52.7\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"93.9\" y1=\"58.0\" x2=\"107.7\" y2=\"51.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"82.6\" y1=\"34.0\" x2=\"81.8\" y2=\"42.9\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"82.6\" y1=\"34.0\" x2=\"70.0\" y2=\"25.3\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"70.0\" y1=\"25.3\" x2=\"71.3\" y2=\"10.0\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"120.3\" y1=\"60.2\" x2=\"107.7\" y2=\"51.5\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"66.1\" y1=\"71.0\" x2=\"52.3\" y2=\"77.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"54.8\" y1=\"47.0\" x2=\"41.0\" y2=\"53.6\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"53.9\" y1=\"50.0\" x2=\"43.9\" y2=\"54.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"41.0\" y1=\"53.6\" x2=\"39.7\" y2=\"68.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"52.3\" y1=\"77.6\" x2=\"39.7\" y2=\"68.8\" stroke=\"#111111\" stroke-width=\"1.25\" stroke-linecap=\"round\"/\u003e\u003cline x1=\"51.8\" y1=\"74.5\" x2=\"42.8\" y2=\"68.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/\u003e\u003ctext x=\"96.4\" y=\"28.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eO\u003c/text\u003e\u003ctext x=\"105.2\" y=\"82.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eCH₂⁺\u003c/text\u003e\u003ctext x=\"81.3\" y=\"49.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\"\u003eN\u003c/text\u003e\u003c/svg\u003e","population":[0.00008368051931029186,0.0009806877933442593,0.00445079430937767,0.005244933068752289,0.0004712924419436604],"max_population":0.005244933068752289}],"edges":[{"source":1,"target":4,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-2.02 Da","barrier_ev":3.509172201156616,"flux":[0.0,0.0,0.00004118080687476322,0.0012774057686328888,0.012473528273403645],"max_flux":0.012473528273403645},{"source":0,"target":6,"mechanism":"FlowDagNeuralEdge","neutral_loss":"-56.03 Da","barrier_ev":0.6499999761581421,"flux":[0.0014184815809130669,0.008708996698260307,0.007291084621101618,0.0011643094476312399,0.0],"max_flux":0.008708996698260307},{"source":0,"target":8,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-239.13 Da","barrier_ev":4.225152015686035,"flux":[0.000020932482584612444,0.0007468801341019571,0.0035020364448428154,0.008587894961237907,0.0038856775499880314],"max_flux":0.008587894961237907},{"source":0,"target":9,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-253.15 Da","barrier_ev":3.8939521312713623,"flux":[0.0,0.00011413387255743146,0.0016783744795247912,0.006450106389820576,0.0066757104359567165],"max_flux":0.0066757104359567165},{"source":7,"target":11,"mechanism":"FlowDagNeuralEdge","neutral_loss":"-42.01 Da","barrier_ev":2.471450090408325,"flux":[5.796200184704503e-6,0.00011175588588230312,0.0008902799454517663,0.0023814141750335693,0.0021089385263621807],"max_flux":0.0023814141750335693},{"source":0,"target":5,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-260.19 Da","barrier_ev":2.232926368713379,"flux":[0.0,0.0,7.017870757408673e-6,0.00013806585047859699,0.0020803147926926613],"max_flux":0.0020803147926926613},{"source":3,"target":5,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-2.02 Da","barrier_ev":3.509172201156616,"flux":[0.0,0.0,6.26983728579944e-6,0.00011811793956439942,0.0010358754079788923],"max_flux":0.0010358754079788923},{"source":8,"target":9,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-14.02 Da","barrier_ev":4.725152015686035,"flux":[0.0,0.00001712008088361472,0.0002517561661079526,0.0009675159817561507,0.0004812779661733657],"max_flux":0.0009675159817561507},{"source":10,"target":9,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-12.00 Da","barrier_ev":4.725152015686035,"flux":[0.0,0.00001712008088361472,0.00014289123646449298,0.0004638541431631893,0.00092762999702245],"max_flux":0.00092762999702245},{"source":10,"target":12,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-14.02 Da","barrier_ev":4.625152111053467,"flux":[0.0,0.0,0.00003599440606194548,0.00021455423848237842,0.0007405424839816988],"max_flux":0.0007405424839816988},{"source":2,"target":11,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-28.03 Da","barrier_ev":3.0233078002929688,"flux":[1.4819145235378528e-6,0.00003715036655194126,0.0003184120578225702,0.0006851903744973242,0.0007258648984134197],"max_flux":0.0007258648984134197},{"source":13,"target":7,"mechanism":"FlowDagNeutralLoss","neutral_loss":"-14.02 Da","barrier_ev":3.4880499839782715,"flux":[5.9769381550722755e-6,0.00007096932677086443,0.0003253122267778963,0.0003795054799411446,0.000019438388335402124],"max_flux":0.0003795054799411446}],"mechanisms":["FlowDagNeuralEdge","FlowDagNeutralLoss"]}</script>
+<script>
+'use strict';
+const QDATA = JSON.parse(document.getElementById('quack-data').textContent);
+const qEsc = s => String(s ?? '').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const qFmt = (v, n=4) => (v == null || !Number.isFinite(Number(v))) ? '—' : Number(v).toFixed(n);
+const qPct = (v, n=1) => (v == null || !Number.isFinite(Number(v))) ? '—' : (Number(v)*100).toFixed(n) + '%';
+const qCss = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const qEl = id => document.getElementById(id);
+function qDownload(name, text, mime) {
+  const blob = new Blob([text], {type: mime});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+qEl('q-theme-btn').onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (typeof window.__onQuackTheme === 'function') window.__onQuackTheme(root.dataset.theme);
+};
+qEl('q-export-json').onclick = () => qDownload('quack-depiction.json', JSON.stringify(QDATA, null, 2), 'application/json');
+
+const SK_COLORS = ['#0f766e','#2563eb','#c2410c','#7c3aed','#d97706','#059669','#db2777'];
+let skT = 0.35, skColorBy = 'mech', skMotion = true, skPlaying = false, skRaf = null, skLastTs = 0;
+let skSelNode = 0;
+
+function skInterp(arr, t) {
+  if (!arr.length) return 0;
+  if (arr.length === 1) return arr[0];
+  const f = Math.max(0, Math.min(1, t)) * (arr.length - 1);
+  const i = Math.min(arr.length - 2, Math.floor(f)), a = f - i;
+  return arr[i] * (1 - a) + arr[i+1] * a;
+}
+function skEnergyVal(t) { return skInterp(QDATA.energies, t); }
+function skEdgeColor(e) {
+  if (skColorBy === 'gen') {
+    const src = QDATA.nodes[e.source];
+    return SK_COLORS[(src ? src.depth : 0) % SK_COLORS.length];
+  }
+  const mi = Math.max(0, QDATA.mechanisms.indexOf(e.mechanism));
+  return SK_COLORS[mi % SK_COLORS.length];
+}
+
+function skLayout() {
+  const cols = new Map();
+  QDATA.nodes.forEach(n => { if (!cols.has(n.depth)) cols.set(n.depth, []); cols.get(n.depth).push(n.id); });
+  const maxD = Math.max(1, ...cols.keys());
+  const W = 940, H = 480, pos = new Map();
+  for (const [d, ids] of cols) {
+    ids.sort((a,b) => QDATA.nodes[b].mz - QDATA.nodes[a].mz);
+    const x = 90 + (W - 220) * (d / maxD);
+    ids.forEach((id, i) => pos.set(id, { x, y: 54 + (H - 108) * ((i + 0.5) / ids.length) }));
+  }
+  return { W, H, pos };
+}
+
+function skRenderGraph() {
+  const { W, H, pos } = skLayout();
+  const cInk = qCss('--ink'), cSurf = qCss('--surface'), cM = qCss('--muted');
+  const maxF = Math.max(1e-6, ...QDATA.edges.map(e => Math.max(...e.flux, 0)));
+  let svg = `<svg class="plot" viewBox="0 0 ${W} ${H}">`;
+  QDATA.edges.forEach((e, idx) => {
+    const a = pos.get(e.source), b = pos.get(e.target); if (!a || !b) return;
+    const fl = skInterp(e.flux, skT);
+    const active = fl > 0.002;
+    const sw = active ? Math.max(1.8, Math.min(34, 2 + 34 * (fl / maxF))) : 1.0;
+    const col = skEdgeColor(e), cx = (a.x + b.x) / 2;
+    const dim = (skSelNode != null && e.source !== skSelNode && e.target !== skSelNode) ? 0.14 : (active ? 0.45 : 0.08);
+    const d = `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} C ${cx.toFixed(1)} ${a.y.toFixed(1)} ${cx.toFixed(1)} ${b.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+    svg += `<g style="cursor:pointer" data-sk-node="${e.target}"><title>${QDATA.nodes[e.source].mz.toFixed(2)} → ${QDATA.nodes[e.target].mz.toFixed(2)} · ${qEsc(e.mechanism)} · Flux ${(fl*100).toFixed(1)}%</title>`;
+    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-opacity="${dim}" stroke-width="${sw.toFixed(1)}"/>`;
+    if (skMotion && active && dim > 0.2) {
+      svg += `<path class="flow-anim" d="${d}" fill="none" stroke="${col}" stroke-opacity="0.75" stroke-width="${Math.max(1.4, sw*0.26).toFixed(1)}"/>`;
+    }
+    svg += `</g>`;
+  });
+  QDATA.nodes.forEach(n => {
+    const p = pos.get(n.id); if (!p) return;
+    const pop = skInterp(n.population, skT);
+    const r = 8 + 20 * Math.sqrt(Math.max(0, pop));
+    const sel = n.id === skSelNode;
+    const col = SK_COLORS[n.depth % SK_COLORS.length];
+    svg += `<g style="cursor:pointer" data-sk-node="${n.id}"><title>m/z ${n.mz.toFixed(4)} · ${qEsc(n.formula)} · Pop ${(pop*100).toFixed(1)}%</title>`;
+    svg += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${cSurf}" stroke="${col}" stroke-width="${sel?4:2.2}"/>`;
+    svg += `<text x="${(p.x + r + 7).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="11" font-weight="${sel?700:600}" fill="${cInk}">${n.mz.toFixed(2)} <tspan fill="${cM}" font-weight="400">(${(pop*100).toFixed(0)}%)</tspan></text></g>`;
+  });
+  svg += `</svg>`;
+  qEl('sk-canvas').innerHTML = svg;
+  qEl('sk-canvas').querySelectorAll('[data-sk-node]').forEach(el => {
+    el.onclick = () => { skSelNode = Number(el.dataset.skNode); skRenderGraph(); skRenderInspector(); };
+  });
+  qEl('sk-e-lbl').textContent = `${skEnergyVal(skT).toFixed(1)} ${QDATA.energy_unit}`;
+}
+
+function skSparkline(vals, color) {
+  const W=260, H=76, P=8, maxV = Math.max(0.05, ...vals);
+  const pts = vals.map((v, i) => `${(P+(W-2*P)*(i/Math.max(1,vals.length-1))).toFixed(1)},${(H-P-(H-2*P)*(v/maxV)).toFixed(1)}`).join(' ');
+  const cx = P + (W - 2*P) * skT;
+  return `<svg class="plot" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="${color}" stroke-width="2" points="${pts}"/><line x1="${cx.toFixed(1)}" y1="4" x2="${cx.toFixed(1)}" y2="${H-4}" stroke="${qCss('--ink')}" stroke-dasharray="3,2" stroke-width="1.1"/></svg>`;
+}
+
+function skRenderInspector() {
+  const n = QDATA.nodes[skSelNode] || QDATA.nodes[0];
+  if (!n) return;
+  const pop = skInterp(n.population, skT);
+  const inc = QDATA.edges.filter(e => e.target === n.id);
+  const out = QDATA.edges.filter(e => e.source === n.id);
+  qEl('sk-inspector').innerHTML = `<div class="mol-box" style="margin-bottom:10px">${n.svg || '<span class="muted">No 2D structure hint.</span>'}</div>
+    <div class="row" style="margin-bottom:6px"><strong>m/z ${n.mz.toFixed(4)}</strong><span class="pill a">Gen ${n.depth}</span><span class="mono">${qEsc(n.formula||'—')}</span></div>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">Current ion current: <strong>${qPct(pop)}</strong> · Incoming: ${inc.length} · Outgoing: ${out.length}</div>
+    <div style="font-size:12px;font-weight:600;margin-top:6px">Population vs. Energy (${QDATA.energies[0]}–${QDATA.energies.at(-1)} ${qEsc(QDATA.energy_unit)})</div>
+    ${skSparkline(n.population, SK_COLORS[n.depth % SK_COLORS.length])}`;
+}
+
+function skRenderLegendAndTable() {
+  qEl('sk-legend').innerHTML = (skColorBy === 'mech' ? QDATA.mechanisms : ['Gen 0', 'Gen 1', 'Gen 2', 'Gen 3'])
+    .slice(0, 6).map((lbl, i) => `<span class="pill" style="font-size:11px"><span style="width:9px;height:9px;border-radius:50%;background:${SK_COLORS[i%SK_COLORS.length]};display:inline-block"></span>${qEsc(lbl)}</span>`).join('');
+  qEl('sk-table').innerHTML = `<thead><tr><th>Source m/z</th><th>Target m/z</th><th>Loss</th><th>Mechanism</th><th>Barrier (eV)</th><th>Peak Flux</th><th>Current Flux</th></tr></thead><tbody>` +
+    QDATA.edges.map(e => `<tr class="clickable" data-sk-row="${e.target}">
+      <td>${QDATA.nodes[e.source].mz.toFixed(2)}</td><td>${QDATA.nodes[e.target].mz.toFixed(2)}</td>
+      <td class="mono">${qEsc(e.neutral_loss)}</td><td>${qEsc(e.mechanism)}</td>
+      <td>${e.barrier_ev==null?'—':e.barrier_ev.toFixed(2)}</td><td>${qPct(e.max_flux)}</td><td>${qPct(skInterp(e.flux, skT))}</td>
+    </tr>`).join('') + `</tbody>`;
+  qEl('sk-table').querySelectorAll('[data-sk-row]').forEach(el => {
+    el.onclick = () => { skSelNode = Number(el.dataset.skRow); skRenderGraph(); skRenderInspector(); };
+  });
+}
+
+function skTick(ts) {
+  if (!skPlaying) return;
+  if (!skLastTs) skLastTs = ts;
+  const dt = Math.min(0.1, (ts - skLastTs) / 1000); skLastTs = ts;
+  skT = (skT + dt * 0.16) % 1.0;
+  qEl('sk-slider').value = String(skT);
+  skRenderGraph(); skRenderInspector();
+  skRaf = requestAnimationFrame(skTick);
+}
+qEl('sk-play').onclick = () => {
+  skPlaying = !skPlaying;
+  qEl('sk-play').textContent = skPlaying ? 'Pause Sweep' : 'Play Sweep';
+  if (skPlaying) { skLastTs = 0; skRaf = requestAnimationFrame(skTick); }
+  else if (skRaf) cancelAnimationFrame(skRaf);
+};
+qEl('sk-slider').oninput = () => { skT = Number(qEl('sk-slider').value); skRenderGraph(); skRenderInspector(); skRenderLegendAndTable(); };
+qEl('sk-col-mech').onclick = () => { skColorBy='mech'; qEl('sk-col-mech').classList.add('active'); qEl('sk-col-gen').classList.remove('active'); skRenderGraph(); skRenderLegendAndTable(); };
+qEl('sk-col-gen').onclick = () => { skColorBy='gen'; qEl('sk-col-gen').classList.add('active'); qEl('sk-col-mech').classList.remove('active'); skRenderGraph(); skRenderLegendAndTable(); };
+qEl('sk-particles').onclick = () => { skMotion = !skMotion; qEl('sk-particles').classList.toggle('active', skMotion); skRenderGraph(); };
+window.__onQuackTheme = () => { skRenderGraph(); skRenderInspector(); };
+skRenderLegendAndTable(); skRenderGraph(); skRenderInspector();
+
+</script>
+</body>
+</html>

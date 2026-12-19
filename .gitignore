@@ -6,6 +6,7 @@ quack.lic
 
 # Generated outputs
 *.html
+!assets/maps/*.html
 *.svg
 !docs/assets/*.svg
 *.lib3
