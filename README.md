@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-# QUACK - QUAntum Chemical Kit, or Kalopsia, or Kicks (depending on the state of mind)
+# QUACK - QUAntum Chemical Kit, or Kalopsia, or Kicks
 
 **`quack`** is a standalone, self-contained executable suite for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Electrospray Ionization Efficiency (`IE`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
 
