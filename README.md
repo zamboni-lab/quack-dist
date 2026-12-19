@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="quack.png" alt="QUACK Logo" width="220">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/quack-lockup-dark-transparent.svg">
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/quack-lockup-light-transparent.svg">
+    <img alt="QUACK" src="docs/assets/quack-lockup-light-transparent.svg" height="96">
+  </picture>
 </p>
 
 # QUACK
