@@ -90,6 +90,14 @@ chmod +x ./quack
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
 
+# Diagnostic & Comparative Interactive Depictions (missing peaks, ER-MS, charge/radical movie, isomers, flux Sankey, MSn designer)
+.\quack.exe depict missing-peaks -c "O=C(c1ccccc1)c1ccccc1" -m HCD -e 58 --gases N2,H2O --peaks "77.0381:97.9,95.0486:49.1,105.0333:1.3,105.0443:100" -o benzophenone_missing.html
+.\quack.exe depict erms -c "CC(=O)Oc1ccccc1C(=O)O" -m cid -e 5,10,15,20,30,40,50,65 --name Aspirin -o aspirin_erms.html
+.\quack.exe depict charge-movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 20 --name Caffeine -o caffeine_charge_movie.html
+.\quack.exe depict isomers --smiles-a "Cc1ccccc1O" --smiles-b "Cc1ccc(O)cc1" --name-a "o-Cresol" --name-b "p-Cresol" -m cid,ead -o cresol_isomers.html
+.\quack.exe depict sankey -c "CCC(=O)N(C1CCN(CC1)CCC2=CC=CC=C2)C3=CC=CC=C3" -m cid -e 10,20,30,40,55 --name Fentanyl -o fentanyl_sankey.html
+.\quack.exe depict msn-designer -c "Cc1ccccc1O,Cc1ccc(O)cc1" --candidate-name "o-Cresol,p-Cresol" --ms2-method cid --ms3-methods cid,ead,uvpd -o cresol_msn.html
+
 ```
 
 ---
@@ -111,6 +119,12 @@ chmod +x ./quack
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
   - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
   - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
+  - `depict missing-peaks` (aliases `missing`, `mirror`): Experimental/predicted mirror plot with clickable unexplained peaks, candidate sub-formulas (with optional `--gases` adducts), probable mechanisms, and pipeline rejection reasons (`html`, `svg`, `json`).
+  - `depict erms` (aliases `er-ms`, `breakdown`, `ce-map`): Interactive `m/z × energy` heatmap with precursor survival (`E50`), fragment appearance/peak/disappearance curves, and live spectrum slice (`html`, `svg`, `json`).
+  - `depict charge-movie` (aliases `charge-radical`, `crm`): Interactive 2D/3D HTML5 canvas animation of electron impact, charge increase (`z → z+1`/`z−1`), mobile proton migration, radical spin movement, and bond dissociation (`html`, `json`).
+  - `depict isomers` (aliases `isomer`, `compare`, `discriminate`): Side-by-side isomer discrimination dashboard with shared/unique MS/MS mirror plot, `CCS(N₂/He)` & `RT(RPLC/HILIC)` overlays, and ranked discriminating experiments (`html`, `svg`, `json`).
+  - `depict sankey` (aliases `flux`, `flux-sankey`): Animated energy-swept reaction flux Sankey diagram across competing fragmentation pathways (`html`, `svg`, `json`).
+  - `depict msn-designer` (aliases `msn`, `designer`, `ms3`): Ranks `(precursor m/z, MS³ method, energy)` protocols maximizing discrimination between 2–6 candidate structures (`html`, `svg`, `json`).
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.
@@ -132,7 +146,7 @@ Representative validation results across four modalities (**`MS2`**, **`CCS`**, 
 
 ## Fragmentation Maps & Interactive Visualizations
 
-QUACK generates publication-grade 2D fragmentation pathways, reaction-coordinate Potential Energy Surfaces (PES), coordinated `CCS × MS2` ion-mobility heatmaps, and interactive 3D activation/dissociation cinema directly from SMILES or structure files (`svg`, `html`, `png`, `mp4`, `json`).
+QUACK generates publication-grade 2D fragmentation pathways, reaction-coordinate Potential Energy Surfaces (PES), coordinated `CCS × MS2` ion-mobility heatmaps, missing-peak mirror diagnostics, energy-resolved fragmentation maps, 2D/3D charge & radical movies, isomer discrimination dashboards, animated reaction flux Sankey diagrams, MSⁿ experiment designers, and interactive 3D activation/dissociation cinema directly from SMILES or structure files (`svg`, `html`, `png`, `mp4`, `json`).
 
 ### Live Interactive Examples & Blog Walkthroughs
 
@@ -165,3 +179,64 @@ Explore interactive HTML5 maps (zoomable trees, spectrum-first views, protomer/i
 ```
 
 ![Citrulline CCS x MS2 Map](assets/maps/map_ccs_ms2.png)
+
+### 4. Missing Peak Explorer (`depict missing-peaks`)
+
+Compare an experimental scan against the predicted spectrum, click unexplained peaks (zoomable to `±0.1 Da`), and inspect candidate ionic sub-formulas (including optional collision-cell `--gases` adducts), probable fragmentation mechanisms with 2D structures, and exact pipeline rejection stages.
+
+```powershell
+# Inline observed peaks with N2/H2O collision-cell gas hypotheses
+.\quack.exe depict missing-peaks -c "O=C(c1ccccc1)c1ccccc1" -m HCD -e 58 --gases N2,H2O `
+  --peaks "77.0381:97.9,95.0486:49.1,105.0333:1.3,105.0443:100" -o benzophenone_missing.html
+
+# Or supply a peak-list file (lines: mz intensity [charge]) as static SVG
+.\quack.exe depict missing-peaks -c "O=C(c1ccccc1)c1ccccc1" -m HCD -e 58 `
+  --observed peaks.tsv --format svg -o benzophenone_missing.svg
+```
+
+### 5. Energy-Resolved Fragmentation Map (`depict erms`)
+
+Visualize an interactive `m/z × collision-energy` heatmap with precursor survival (`E50`), fragment appearance (`E_app`), peak (`E_max`), and disappearance (`E_dis`) breakdown curves, TIC vs. base-peak normalization toggle, and live spectrum slicing.
+
+```powershell
+.\quack.exe depict erms -c "CC(=O)Oc1ccccc1C(=O)O" -m cid -e 5,10,15,20,30,40,50,65 --name Aspirin -o aspirin_erms.html
+.\quack.exe depict erms -c "CC(=O)Oc1ccccc1C(=O)O" -m cid --max-ions 16 --format svg -o aspirin_erms.svg
+```
+
+### 6. Charge and Radical Movie (`depict charge-movie`)
+
+Scrub or play an interactive 2D/3D HTML5 canvas animation stepping through precursor equilibrium, electron impact and charge increase (`z → z+1` / `z−1`, with GFN2-xTB vertical IE₂ when available), mobile `H⁺` proton migration arcs, radical spin-density waves (`•`), and subsequent bond dissociation synchronized with the emerging MS/MS spectrum.
+
+```powershell
+.\quack.exe depict charge-movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead -e 20 --name Caffeine -o caffeine_charge_movie.html
+.\quack.exe depict charge-movie -c "CC(=O)Oc1ccccc1C(=O)O" -m ead -e 24 --frames 200 --theme light -o aspirin_charge_movie.html
+```
+
+### 7. Isomer Discrimination Dashboard (`depict isomers`)
+
+Compare two competing constitutional isomers side by side with shared vs. unique MS/MS fragment mirror plots across swept methods/energies, simulated Gaussian `CCS(N₂)` mobilograms (interactive `R = 50..400` slider), `RT(RPLC / HILIC)` chromatogram overlays, and ranked orthogonal discriminating experiment recommendations.
+
+```powershell
+.\quack.exe depict isomers --smiles-a "Cc1ccccc1O" --smiles-b "Cc1ccc(O)cc1" `
+  --name-a "o-Cresol" --name-b "p-Cresol" -m cid,ead -o cresol_isomers.html
+.\quack.exe depict isomers -a "Cc1ccccc1O" -b "Cc1ccc(O)cc1" -m cid --format svg -o cresol_isomers.svg
+```
+
+### 8. Reaction Flux Sankey (`depict sankey`)
+
+Animate the redistribution of ion current through competing fragmentation pathways as activation energy sweeps across the grid, with mechanism or generation coloring, flow particles, and per-node population sparklines.
+
+```powershell
+.\quack.exe depict sankey -c "CCC(=O)N(C1CCN(CC1)CCC2=CC=CC=C2)C3=CC=CC=C3" -m cid -e 10,20,30,40,55 --name Fentanyl -o fentanyl_sankey.html
+.\quack.exe depict sankey -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m ead --max-nodes 12 --format svg -o caffeine_sankey.svg
+```
+
+### 9. MSⁿ Experiment Designer (`depict msn-designer`)
+
+Screen shared, ambiguous MS² fragment ions across 2–6 competing candidate structures, sweep `(target m/z × MS³ method × MS³ energy)` combinations, inspect isolated fragment structures and MS³ daughter spectra, and copy the top-ranked `--msn` protocol.
+
+```powershell
+.\quack.exe depict msn-designer -c "Cc1ccccc1O,Cc1ccc(O)cc1" --candidate-name "o-Cresol,p-Cresol" `
+  --ms2-method cid --ms3-methods cid,ead,uvpd -o cresol_msn.html
+.\quack.exe depict msn-designer -c "Cc1ccccc1O,Cc1ccc(O)cc1" --ms2-method cid --ms3-methods cid,ead --format svg -o cresol_msn.svg
+```
