@@ -104,9 +104,9 @@ chmod +x ./quack
 
 ## Commands Summary
 
-- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`).
+- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`), with always-on extended rearrangement chemistry (daughter protomer/tautomer equilibration, INC H⁺/H⁻/H• transfers, top-K rearranged daughter re-fragmentation, metalated lipid acyl/ketene channels, bounded 1-/2-hop EAD radical walk, and protonated glycan migration — also active in `depict` and `--msn`).
 - `predict`: First-principles property and spectrum predictions:
-  - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn`.
+  - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn` (plus opt-in `--extended-chemistry` for prior-free `cascade` predictions).
   - `predict ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`).
   - `predict rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`, or `--model` JSON).
   - `predict qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
