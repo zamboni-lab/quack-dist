@@ -108,9 +108,9 @@ chmod +x ./quack
 
 ## Commands Summary
 
-- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`), with always-on extended rearrangement chemistry (daughter protomer/tautomer equilibration, INC H⁺/H⁻/H• transfers, top-K rearranged daughter re-fragmentation, metalated lipid acyl/ketene channels, bounded 1-/2-hop EAD radical walk, and protonated glycan migration — also active in `depict` and `--msn`).
+- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`) using the universal 7-operator atom-mapped graph-reaction CID engine (Bouchoux INC branching, strained 3-/4-membered ring cleavages, organosilane/siloxane `-CH4`, large phosphodiester/pyrophosphate headgroups, chemically gated even-electron enforcement) with always-on extended rearrangement chemistry (daughter protomer/tautomer equilibration, INC H⁺/H⁻/H• transfers, top-K rearranged daughter re-fragmentation, metalated lipid acyl/ketene channels, bounded 1-/2-hop EAD radical walk, and protonated glycan migration — also active in `depict` and `--msn`).
 - `predict`: First-principles property and spectrum predictions:
-  - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn` (plus opt-in `--extended-chemistry` for prior-free `cascade` predictions).
+  - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn` (default `Turbo-M` stereo `QG3D` prior, `~3.43×` faster CPU inference; plus opt-in `--extended-chemistry` for prior-free `cascade` predictions).
   - `predict ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`).
   - `predict rt`: Predict LC retention times and 90%/95% windows (`rplc`, `hilic`, `mmc`, or `--model` JSON).
   - `predict qm`: Compute precursor quantum-chemical properties (HOMO/LUMO, `QEq` charges, BDEs, proton affinities, valence MOs).
@@ -119,7 +119,7 @@ chmod +x ./quack
   - `predict fp`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
   - `predict all`: Single-pass prediction of MS/MS, CCS, RT, IE, and precursor QM sharing 3D molecular geometry (`--method`, `--column`, `--solvent`, `--modifier`, `--format`).
 - `depict`: Render publication-grade visualizations and interactive viewers:
-  - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`).
+  - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`; supports `--mode auto|predicted|measured`).
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
   - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
   - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
