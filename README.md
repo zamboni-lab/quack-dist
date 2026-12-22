@@ -10,7 +10,7 @@
 
 **`quack`** is a standalone, self-contained executable suite for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Electrospray Ionization Efficiency (`IE`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
 
-**Copyright & License**: (c) 2026 Zamboni Lab, ETH Zurich — released under the **QUACK Noncommercial Binary License 1.0** (noncommercial academic/evaluation use only; no commercial services, redistribution, reverse engineering, or license circumvention; commercial licenses via Zamboni Lab / ETH Zurich). See [`LICENSE`](LICENSE).
+**Copyright & License**: Copyright (c) 2026 ETH Zurich (Zamboni Lab) — released under the **QUACK Noncommercial License 1.0** (noncommercial academic/personal research only; no for-profit, commercial, fee-for-service, or clinical/diagnostic use; no redistribution, reverse engineering, or license circumvention; commercial licenses via Zamboni Lab / ETH transfer at ETH Zurich). See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt).
 
 ---
 
@@ -20,6 +20,7 @@
 | :--- | :--- | :--- | :--- |
 | `quack.exe` | Windows | x86-64 | Single self-contained executable |
 | `quack` | Linux / WSL2 | x86-64 | Single self-contained executable |
+| `quack-macos-arm` | macOS | arm64 | Single self-contained executable |
 
 No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. Both binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`) and portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
 
