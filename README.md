@@ -22,7 +22,7 @@
 | `quack` | Linux / WSL2 | x86-64 | Single self-contained executable |
 | `quack-macos-arm` | macOS | arm64 | Single self-contained executable |
 
-No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. Both binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`) and portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
+No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. The Windows and Linux binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`), and all platforms (Windows, Linux, and macOS Apple Silicon) bundle portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
 
 ---
 
@@ -56,6 +56,10 @@ A valid **`.lic` certificate file** is **required** to execute `quack`. Each run
 # Linux / WSL2
 chmod +x ./quack
 ./quack annotate -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m "138.0662,110.0713,83.0604"
+
+# macOS (Apple Silicon)
+chmod +x ./quack-macos-arm
+./quack-macos-arm annotate -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" -m "138.0662,110.0713,83.0604"
 ```
 
 ### 2. Activate, Check Status, or Deactivate a License
