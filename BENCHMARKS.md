@@ -10,7 +10,7 @@ This document summarizes representative validation benchmarks for **`quack`** ac
 
 | Modality | Benchmark Dataset & Scope | Headline Accuracy | Throughput / Latency | Modeling Regime |
 | :--- | :--- | :--- | :--- | :--- |
-| **MS² Spectra** | `NIST2020` (`stride=10`, ~99k held-out spectra, `0–200 eV`, all adducts) | `[M+H]+ 10–50 V`: `Cos = 0.622`, `WtCov = 87.1%`<br>`[M-H]- 10–50 V`: `Cos = 0.595`, `WtCov = 83.3%`<br>`ALL` (`+` / `-`): `Cos = 0.493` / `0.536`, `WtCov = 80.2%` | `866–1,758 spec/s` (GPU, `gnn3d`)<br>`1,041 spec/s` (CPU SIMD)<br>`70,177 spec/s` (GPU, `no prior`) | Quantum-chemical reaction DAG + `QuackFlowDAG-3D` (`0` NIST spectra in train) |
+| **MS² Spectra** | `NIST2020` (`stride=10`, `98,310` held-out spectra, `0–200 eV`, all adducts) | `[M+H]+ 10–50 V`: `Cos = 0.623`, `WtCov = 87.0%`<br>`[M-H]- 10–50 V`: `Cos = 0.597`, `WtCov = 82.7%`<br>`ALL` (`+` / `-`): `Cos = 0.481` / `0.530`, `WtCov = 79.3%` | `2,636 spec/s` GPU (`cid-gnn`)<br>`1,041 spec/s` CPU SIMD<br>`52,293 spec/s` CPU / `K14 107 ms` GPU (`none`) | Quantum-chemical reaction DAG + `FlowDAG` (`0` NIST spectra in train) |
 | **CCS** | Enveda-180 `timsTOF Pro 2` ($N=500$, 8 adducts) & 7 IM-MS/MS studies ($n=358$ prec / $359$ frag) | Enveda: `MedRE = 1.62%`, `MAE = 3.53 Å²`, `r = 0.988`<br>IM-MS/MS Prec: `MedRE = 1.39%`, `MRE = 2.47%`<br>Blind Frag: `MedRE = 2.33%`, `MRE = 2.49%` | `119.7 µs/ion` (CPU) | First-principles 3D PA (`Lebedev-26`) + Slater–Kirkwood + $\text{N}_2/\text{He}$ dipole/quadrupole |
 | **ESI IE** | KruveLab (`Liigand 2020`) + `MS2Quant` 13-lab (`Sepman 2023`) + OOD (`12,495` total) | `Official SPLIT` RMSE: `0.898` built-in (`0.801` ens) vs. `0.950` RF / `1.010` FP<br>13-Lab LODO median $\rho = 0.530$ vs. `0.418` FP | `0.211–0.252 ms/call`<br>(`~230 µs/mol`, CPU) | Fast-physics 48-descriptor `OCT_26` SASA / dielectric $\Delta\mathrm{p}K_a$ + Ridge/GBDT |
 | **IRIS MS²** | 149 blind MS² ions across 4 independent cold cohorts (`FELIX`, `FHI`, `Europe PMC`) | Pooled (`n=149`, cold): **`69.8%` Top-1** (`104/149`), **`85.9%` Top-5** (`128/149`, `auto`) / **`87.9%` Top-5** (`tb`) | `208–388 ms` median (`tb`)<br>`260–1,287 ms` median (`auto`) | Layer-A rearrangement DAG + tight-binding / `GFN2-xTB` isomer ranking |
@@ -19,7 +19,7 @@ This document summarizes representative validation benchmarks for **`quack`** ac
 
 ## 1. Tandem Mass Spectrometry (`MS2` — `NIST2020`)
 
-QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, and multistage `MSn` by combining tight-binding or built-in `GFN2-xTB` electronic structure, microcanonical RRKM / Master Equation cascades, and method-specific reaction-DAG intensity models (`QuackFlowDAG-3D`).
+QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, and multistage `MSn` by combining tight-binding or built-in `GFN2-xTB` electronic structure, microcanonical RRKM / Master Equation cascades, and method-specific reaction-DAG intensity models (`FlowDAG`).
 
 ![NIST2020 MS2 Benchmark Across Predictors](assets/benchmarks/ms2_nist2020_benchmark.png)
 
@@ -27,14 +27,14 @@ QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID
 
 ### Evaluation Protocol & Key Results
 - **Precursor-Excluded Scoring:** Peaks with $m/z \ge m/z_{\text{precursor}} - 1.5\text{ Da}$ are excluded prior to normalization; fragment peaks are matched within `0.05 Da` via bipartite matching across the full `0–200 eV` collision energy range and all adducts (`stride=10`, ~98.3k–99.0k held-out spectra across ~2,702–2,720 compounds).
-- **Balanced Polarity & Coverage (`[M+H]+` / `[M-H]-` & `ALL` Spectra):** On standard `10–50 V` adducts, default `QUACK (turbo, gnn3d)` explains **`87.14%`** (`[M+H]+`, `Cos = 0.6223`) and **`83.32%`** (`[M-H]-`, `Cos = 0.5953`) of experimental fragment ion current. Across **ALL `NIST2020` spectra** (all `6,239` adducts and `0–200 eV`), `QUACK` maintains balanced performance across **Positive (`n = 74,822`: `Cos = 0.4933`, `WtCov = 80.95%`)** and **Negative (`n = 24,107`: `Cos = 0.5355`, `WtCov = 77.87%`)** modes (`#1` overall across both polarities), whereas positive-trained neural models drop sharply in negative mode (`GLACIER`: `0.3998 -> 0.1479`; `ICEBERG`: `0.3514 -> 0.1462`), and `FlexMS` trades ion-current coverage (`32.6%–41.7%` `WtCov`) for ultra-sparse `3`-peak spectra.
-- **Pure-Physics Zero-Prior Mode (`--intensity-prior none`):** With zero learned neural/lookup parameters, `QUACK` recovers **`71.16%`** (`[M+H]+`) and **`68.77%`** (`[M-H]-`) `WtCov` (`64.33% / 66.38%` across all adducts) at up to **`70,177 spec/s`** on GPU (`133k–177k spec/s` with pure `cascade`).
-- **Corpus Hygiene & Caveats:** `QuackFlowDAG-3D` (`cid-gnn`) is trained with **`0` `NIST2020` spectra**; however, public non-NIST training libraries (`MSnLib`, `MassBank`, `MassSpecGym`, `MultiMS2`, `Enveda180`) can share `InChIKey-14` connectivity blocks with `NIST2020`. On strict unseen-`InChIKey-14` validation splits (`N = 72,549`), `QuackFlowDAG-3D` achieves `Cos = 0.7193`, `SqrtCos = 0.7124`, and `WtCov = 91.19%`.
+- **Balanced Polarity & Coverage (`[M+H]+` / `[M-H]-` & `ALL` Spectra, `v1.3.5`):** On standard `10–50 V` adducts (`0.05 Da` matching), default **`QUACK v1.3.5 (fast, cid-gnn)`** explains **`87.04%`** (`[M+H]+`, `Cos = 0.6231`) and **`82.67%`** (`[M-H]-`, `Cos = 0.5968`) of experimental fragment ion current. Across **ALL `98,310` `NIST2020` spectra** (all adducts and `0–200 eV`), `QUACK` maintains balanced performance across **Positive (`n = 74,272`: `Cos = 0.4810`, `WtCov = 80.09%`)** and **Negative (`n = 24,038`: `Cos = 0.5302`, `WtCov = 76.92%`)** modes (`#1` overall across both polarities), whereas positive-trained neural models drop sharply in negative mode (`GLACIER`: `0.3998 -> 0.1479`; `ICEBERG`: `0.3514 -> 0.1462`), and `FlexMS` trades ion-current coverage (`32.6%–41.7%` `WtCov`) for ultra-sparse `3`-peak spectra.
+- **Pure-Physics Zero-Prior Mode (`--intensity-prior none`, `ORCA 7.0.0` calibrated):** With zero learned neural/lookup parameters, `QUACK v1.3.5` recovers **`77.47%`** (`[M+H]+`, `Cos = 0.2817`) and **`78.36%`** (`[M-H]-`, `Cos = 0.3158`, up **`+0.0298` Cos** and **`+9.59 pp` `WtCov`** over the prior physics release) at **`52,293 spec/s`** on CPU (`1.88 s`) and **`7.44 s` e2e** on GPU (**CUDA Kernel 14: `107.0 ms`**, `~918k spec/s` kernel) with exact CPU↔GPU Master-Equation parity across all adducts.
+- **Corpus Hygiene & Caveats:** `FlowDAG` (`cid-gnn`, `v1.3.2` `ORCA7v2 P1` weights) is trained with **`0` `NIST2020` spectra**; however, public non-NIST training libraries (`MSnLib`, `MassBank`, `MassSpecGym`, `MultiMS2`, `Enveda180`) can share `InChIKey-14` connectivity blocks with `NIST2020`. On strict unseen-`InChIKey-14` `MSnLib` validation splits, the `v1.3.2` `ORCA7v2 P1` checkpoint achieves **`Cos = 0.7236`**.
 
 | Configuration / Predictor | `[M+H]+ (10–50 V)` Cos / `WtCov` | `[M-H]- (10–50 V)` Cos / `WtCov` | `ALL (+)` / `ALL (-)` Cos | `ALL` Held-Out Cos / `WtCov` | Throughput |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`QUACK (turbo, gnn3d)`** *(Default)* | `0.6223` / `87.14%` | `0.5953` / `83.32%` | **`0.4933` / `0.5355`** | **`0.5037`** / **`80.20%`** | `866–1,758 spec/s` GPU (`1,041` CPU) |
-| **`QUACK (turbo, no prior)`** *(0 ML params)* | `0.2820` / `71.16%` | `0.2860` / `68.77%` | `0.2502` / `0.2814` | `0.2578` / `64.83%` | **`70,177 spec/s`** GPU |
+| **`QUACK v1.3.5 (fast, cid-gnn)`** *(Default)* | `0.6231` / **`87.04%`** | `0.5968` / `82.67%` | **`0.4810` / `0.5302`** | **`0.4930`** / **`79.31%`** | **`2,636 spec/s`** GPU (`37.30 s`) |
+| **`QUACK v1.3.5 (fast, none)`** *(0 ML params)* | `0.2817` / `77.47%` | `0.3158` / `78.36%` | `0.2295` / `0.2795` | `0.2417` / `65.94%` | **`52,293 spec/s`** CPU (`K14 107 ms` GPU) |
 | **`SPHERE-MS (0% NIST)`** | `0.6119` / `84.99%` | `0.6042` / `85.20%` | `0.3740` / `0.4225` | `0.3859` / `65.90%` | `349 spec/s` GPU |
 | **`FraGNNet (DAG+GNN)`** | `0.6447` / `76.57%` | `0.6039` / `75.41%` | `0.3773` / `0.3968` | `0.3821` / `54.61%` | `3,846 spec/s` GPU |
 | **`GLACIER (Graphormer)`** | `0.6453` / `86.83%` | `0.1977` / `61.73%` | `0.3998` / `0.1479` | `0.3384` / `63.46%` | `903 spec/s` GPU |
@@ -42,6 +42,18 @@ QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID
 | **`FlexMS (GFv2+MLP)`** | `0.5438` / `54.79%` | `0.4402` / `43.66%` | `0.3700` / `0.3078` | `0.3548` / `39.46%` | `15,778 spec/s` GPU |
 | **`CFM-ID 4.0`** | `0.3354` / `69.26%` | `0.3472` / `66.54%` | `0.2710` / `0.2808` | `0.2734` / `61.15%` | `2.00 spec/s` CPU |
 | **`QCxMS (10 ps BO-MD)`** | `0.2067` / `39.39%` | `0.1429` / `39.35%` | `0.1300` / `0.1037` | `0.1444` / `29.32%` | `1.29 spec/s` CPU |
+
+### `v1.3.5` High-Resolution (`15 ppm`) & `MultiMS2` CID/EAD Summary
+
+Strict high-resolution one-to-one matching (`max(0.005 Da, 15 ppm)` with adaptive TOF widening capped at `20 mDa`) on **`quack v1.3.5`**:
+
+| Benchmark Suite | Prior / Mode | `ALL` Score | Key Slice / 1-to-1 Metric | Elapsed / Backend |
+| :--- | :--- | :---: | :--- | :--- |
+| **`NIST2020 s=20`** (`49,185` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`Cos 0.4969`** / `WtCov 73.90%` | `[M+H]+` 10–50 `0.6181` · `[M-H]-` 10–50 `0.5991` · `[M+Na]+` `0.5027` · `1:1` `0.5043` (`31.64%` prec) | `98.0 s` CPU (`21.6 s` GPU, `0.4968`) |
+| **`NIST2020 s=10`** (`98,310` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`Cos 0.4937`** / `WtCov 73.63%` | `[M+H]+` 10–50 `0.6204` · `[M-H]-` 10–50 `0.5939` · `1:1` `0.5013` (`31.50%` prec) | `61.6 s` GPU |
+| **`NIST2020 s=20`** (`49,185` specs, adaptive `15 ppm`) | `none` *(0 ML params)* | **`Cos 0.2205`** / `WtCov 56.59%` | Neg `0.2635 / 62.85%` · `1:1` `44.02% / 8.84% / 56.50%` *(GPU exact parity: `0.2204 / 56.60%`)* | `1.05 s` CPU (`3.17 s` GPU, K14 `58.9 ms`) |
+| **Full `MultiMS2` CID** (`35,673` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`SqrtCos 0.6993`** / `Ent 0.6767` | `Top-5 0.6638` · `1:1` `0.7021` (`46.65%` rec / `34.95%` prec / `73.27%` cov) | CPU |
+| **Full `MultiMS2` EAD clean** (`7,807` specs, `15 ppm`) | `ead-gnn` (`FlowDAG`) | **`SqrtCos 0.7019`** / `Ent 0.6921` | `Top-5 0.5866` · `1:1` `0.5931` (`43.46%` rec / `15.28%` prec / `58.62%` cov) | CPU |
 
 For deeper mechanistic analysis across MS² predictors, see [The Fragmentome](https://metabolomics.blog/2026/11/the-fragmentome/).
 
