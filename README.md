@@ -16,13 +16,24 @@
 
 ## Binaries
 
-| File | Platform | Architecture | Description |
-| :--- | :--- | :--- | :--- |
-| `quack.exe` | Windows | x86-64 | Single self-contained executable |
-| `quack` | Linux / WSL2 | x86-64 | Single self-contained executable |
-| `quack-macos-arm` | macOS | arm64 | Single self-contained executable |
+| File | Platform | Architecture | Version | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `quack.exe` | Windows | x86-64 | `v1.4.0` | Single self-contained executable |
+| `quack` | Linux / WSL2 | x86-64 | `v1.4.0` | Single self-contained executable |
+| `quack-macos-arm` | macOS | arm64 | `v1.2.48` | Single self-contained executable *(built separately on macOS)* |
+
+Pre-packaged `.zip` / `.tar.gz` bundles (with `LICENSE`, `THIRD_PARTY_NOTICES.txt`, `README.md`, `BENCHMARKS.md`, and `examples/`) and `SHA256SUMS.txt` are available on the **[QUACK v1.4.0 Release](https://github.com/zamboni-lab/quack-dist/releases/tag/v1.4.0)**.
 
 No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. The Windows and Linux binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`), and all platforms (Windows, Linux, and macOS Apple Silicon) bundle portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
+
+---
+
+## What's New in v1.4.0
+
+- **Upgraded `FlowDAG` CID & EAD neural intensity models:** improved zero-leak held-out cosine, entropy similarity, precision/F1, hard-isomer discrimination, and sanitized negative-mode EAD predictions, with resident NVIDIA CUDA and portable WebGPU acceleration.
+- **Expanded pure-physics (`--intensity-prior none`) CID reaction coverage:** glycoside cross-ring cleavages, 2-bond oxygenated/fused ring RDA extrusions, high-CE carbocation cascades, and ester losses calibrated with ORCA 7.0.0 DLPNO-CCSD(T), plus GPU Master-Equation acceleration (CUDA & WebGPU) with exact multi-adduct CPU↔GPU parity.
+- **Refined `annotate` & `depict tree` defaults:** `[15, 30, 50] V` default CID grid, automatic `--protomers auto` and `--split-isomers` in licensed mode (`--no-split-isomers` opt-out), plus `--isomer-tier`, `--exp-ccs`, and `--ccs-gas` CLI parity.
+- **Consistent electronic inputs across presets:** `--preset full` keeps neural `FlowDAG` priors aligned with their training distribution while retaining full `GFN2-xTB` energetics for pure-physics and isomer-ranking runs.
 
 ---
 
@@ -113,7 +124,7 @@ chmod +x ./quack-macos-arm
 
 ## Commands Summary
 
-- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`) using first-principles reaction chemistry and rearrangement pathways (proton/hydride/H-atom transfers, daughter equilibration, metalated lipid channels, EAD radical walks, and glycan migration — also active in `depict` and `--msn`).
+- `annotate`: Annotate observed MS/MS fragment `m/z` values (`text`, `json`, `csv`, `tsv`, `smiles`, `svg`, `html`, `dot`, `mermaid`, `msp`, `msp.zip`, `lib3`) using first-principles reaction chemistry and rearrangement pathways (proton/hydride/H-atom transfers, daughter equilibration, metalated lipid channels, EAD radical walks, and glycan migration — also active in `depict` and `--msn`). Defaults to a `[15, 30, 50] V` CID grid, enables `--protomers auto` and `--split-isomers` automatically in licensed mode (`--no-split-isomers` to disable), and supports `--isomer-tier` (`tb`, `auto`, `accurate`), `--exp-ccs`, and `--ccs-gas` (`n2`, `he`).
 - `predict`: First-principles property and spectrum predictions:
   - `predict ms` (aliases `ms2`, `spectrum`): Simulate spectra and build `.lib3` / `.msp.zip` / `.msp` / `.mgf` / `.json` spectral libraries across `cid`, `hcd`, `it-cid`, `ead`/`exd`/`eid`, `ei`, `ecd`, `uvpd`, and `--msn` (uses the built-in default intensity prior, or `--intensity-prior none` for prior-free physics; opt-in `--extended-chemistry` enables additional rearrangement channels for prior-free predictions).
   - `predict ccs`: Predict ion-mobility $\Omega_{\text{N}_2}$, $\Omega_{\text{He}}$, and $1/K_0$ (`text`, `json`).
@@ -123,8 +134,9 @@ chmod +x ./quack-macos-arm
   - `predict ie`: Predict electrospray ionization efficiency ($\log_{10}\text{IE}$ and relative $\text{IE}$) from 3D physics and mobile-phase conditions (`--polarity`, `--modifier`, `--organic-pct`, `--ph`, `--nh4`).
   - `predict fp`: Zero-ML Group-SELFIES substructure fingerprint inference from MS/MS peaks.
   - `predict all`: Single-pass prediction of MS/MS, CCS, RT, IE, and precursor QM sharing 3D molecular geometry (`--method`, `--column`, `--solvent`, `--modifier`, `--format`).
+- `calibrate` (alias `tune`): Fit and export calibration models from experimental standards (e.g., `calibrate rt` for reusable LC retention-time models).
 - `depict`: Render publication-grade visualizations and interactive viewers:
-  - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`; `--mode predicted` shows forward model reactions, `--mode measured` maps observed peaks, and `--mode auto` picks based on whether peaks are supplied).
+  - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`; `--mode predicted` shows forward model reactions, `--mode measured` maps observed peaks, and `--mode auto` picks based on whether peaks are supplied; supports `--isomer-tier` / `--accurate`, `--exp-ccs`, `--ccs-gas`, and `--split-isomers` / `--no-split-isomers`).
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
   - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
   - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
@@ -134,6 +146,8 @@ chmod +x ./quack-macos-arm
   - `depict isomers` (aliases `isomer`, `compare`, `discriminate`): Side-by-side isomer discrimination dashboard with shared/unique MS/MS mirror plot, `CCS(N₂/He)` & `RT(RPLC/HILIC)` overlays, and ranked discriminating experiments (`html`, `svg`, `json`).
   - `depict sankey` (aliases `flux`, `flux-sankey`): Animated energy-swept reaction flux Sankey diagram across competing fragmentation pathways (`html`, `svg`, `json`).
   - `depict msn-designer` (aliases `msn`, `designer`, `ms3`): Ranks `(precursor m/z, MS³ method, energy)` protocols maximizing discrimination between 2–6 candidate structures (`html`, `svg`, `json`).
+- `selfies`: Convert between SMILES, Atomic SELFIES, Group-SELFIES, and 3D-SELFIES (licensed).
+- `msp2lib3`: Convert an `.msp` or `.msp.zip` spectral library into an indexed SQLite `.lib3` database (licensed).
 - `activate` / `deactivate` (alias `reset`) / `status`: Manage local `quack.lic` certificates.
 
 Run `quack --help` or `quack <COMMAND> --help` for full option details.
@@ -150,6 +164,8 @@ Representative validation results across four modalities (**`MS2`**, **`CCS`**, 
 | **CCS** | Enveda-180 `timsTOF Pro 2` ($N=500$, 8 adducts) & 7 IM-MS/MS studies ($n=358$ prec / $359$ frag) | Enveda: `MedRE 1.62%`, `MAE 3.53 Å²`, `r = 0.988`<br>IM-MS/MS Prec `MedRE 1.39%` / Frag `2.33%` | `119.7 µs/ion` (CPU) | [CCS Benchmark](BENCHMARKS.md#2-ion-mobility-collision-cross-section-ccs) |
 | **ESI IE** | KruveLab + `MS2Quant` 13-lab + OOD (`12,495` measurements) | `Official SPLIT`: `0.898` built-in (`0.801` ens) vs. `0.950` RF<br>13-Lab LODO median $\rho = 0.530$ vs. `0.418` FP | `0.211–0.252 ms/call` (CPU) | [IE Benchmark](BENCHMARKS.md#3-electrospray-ionization-efficiency-ie) |
 | **IRIS MS²** | 149 blind gas-phase IR-verified MS² ions (`4` cold cohorts) | Pooled (`n=149`): **`69.8%` Top-1** (`104/149`), **`85.9%` Top-5** (`auto`) / **`87.9%` Top-5** (`tb`) | `210–388 ms` (`tb`) / `260–1,287 ms` (`auto`) | [IRIS Benchmark](BENCHMARKS.md#4-blind-gas-phase-ir-spectroscopy-iris--irmpd-ms-structure-verification) |
+
+> **`v1.4.0` Zero-Leak Held-Out `FlowDAG` Highlights:** On unseen `InChIKey-14` splits, the updated CID model improves `IsoT1` to **`92.03%`** (`JSD 0.5189`, `MultiMS2` held-out `SqrtCos 0.6057` / `1:1 F1 38.57%`), and the updated EAD model improves held-out positive mode (`SqrtCos 0.7632`, `Top-5 0.5694`) and clean negative-mode `[M-H]-` (`50 mDa Cos 0.2574`).
 
 ---
 
