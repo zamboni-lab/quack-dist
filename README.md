@@ -6,7 +6,7 @@
   </picture>
 </p>
 
-# QUACK - QUAntum Chemical Kit, or Kalopsia, or Kicks
+# QUACK - QUAntum Chemical Kit, or Kalopsia
 
 **`quack`** is a standalone, self-contained executable suite for first-principles Quantum-Chemical Mass Spectrometry (`CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID`, `EI`, `ECD`, `UVPD`, multistage `MSn`), Ion Mobility Collision Cross Section (`CCS`), Liquid Chromatography Retention Time (`RT`), Electrospray Ionization Efficiency (`IE`), Quantum Properties (`QM`), Zero-ML `GS-FingerID`, and interactive visualization of fragmentation mechanisms.
 
@@ -32,8 +32,7 @@ No external Python installation, RDKit runtime, CUDA toolkit, or external model 
 
 - **Upgraded `FlowDAG` CID & EAD neural intensity models:** improved zero-leak held-out cosine, entropy similarity, precision/F1, hard-isomer discrimination, and sanitized negative-mode EAD predictions, with resident NVIDIA CUDA and portable WebGPU acceleration.
 - **Expanded pure-physics (`--intensity-prior none`) CID reaction coverage:** glycoside cross-ring cleavages, 2-bond oxygenated/fused ring RDA extrusions, high-CE carbocation cascades, and ester losses calibrated with ORCA 7.0.0 DLPNO-CCSD(T), plus GPU Master-Equation acceleration (CUDA & WebGPU) with exact multi-adduct CPU↔GPU parity.
-- **Refined `annotate` & `depict tree` defaults:** `[15, 30, 50] V` default CID grid, automatic `--protomers auto` and `--split-isomers` in licensed mode (`--no-split-isomers` opt-out), plus `--isomer-tier`, `--exp-ccs`, and `--ccs-gas` CLI parity.
-- **Consistent electronic inputs across presets:** `--preset full` keeps neural `FlowDAG` priors aligned with their training distribution while retaining full `GFN2-xTB` energetics for pure-physics and isomer-ranking runs.
+- **Refined `annotate` & `depict tree` defaults:** `[15, 30, 50] V` default CID grid, automatic `--protomers auto` and `--split-isomers`
 
 ---
 
