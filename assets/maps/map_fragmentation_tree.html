@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>quack — Fragmentation Tree: Citrulline</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #ffffff;
+    color: #111111;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    height: 46px;
+    background: #ffffff;
+    border-bottom: 1px solid #d1d5db;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #111111;
+  }
+  .brand-sub {
+    font-size: 11.5px;
+    color: #555555;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  button.btn {
+    background: transparent;
+    color: #111111;
+    border: none;
+    border-bottom: 1px solid #111111;
+    padding: 3px 2px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.btn:hover {
+    color: #555555;
+    border-bottom-color: #555555;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  #canvas-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    cursor: grab;
+  }
+  #canvas-wrap.dragging {
+    cursor: grabbing;
+  }
+  #svg-stage {
+    transform-origin: 0 0;
+    width: 100%;
+    height: 100%;
+  }
+  .tree-node, .spec-peak {
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .dimmed {
+    opacity: 0.22 !important;
+  }
+  .filtered-out {
+    display: none !important;
+  }
+  .edge-dimmed {
+    opacity: 0.18;
+  }
+  aside#inspector {
+    width: 340px;
+    background: #ffffff;
+    border-left: 1px solid #d1d5db;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 16px;
+    gap: 12px;
+  }
+  .insp-card {
+    background: #ffffff;
+    padding: 4px 0;
+  }
+  .insp-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111111;
+    margin-bottom: 6px;
+  }
+  .cand-item {
+    background: #ffffff;
+    color: #111111;
+    padding: 10px 0;
+    margin-top: 8px;
+    border-top: 1px solid #e5e7eb;
+  }
+  .cand-hdr {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .cand-smi {
+    font-family: monospace;
+    font-size: 10.5px;
+    color: #333333;
+    word-break: break-all;
+    margin: 4px 0;
+  }
+  .cand-comm {
+    font-size: 11px;
+    color: #444444;
+    line-height: 1.35;
+  }
+  .mol-preview {
+    display: flex;
+    justify-content: center;
+    background: #ffffff;
+    margin: 4px 0;
+  }
+  .prot-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 16px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+  }
+  .prot-pill {
+    border: 1.5px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .prot-pill.active {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+  }
+  .rearr-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #ede9fe;
+    color: #5b21b6;
+    margin-left: 4px;
+  }
+  .isomer-chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #0f172a;
+    cursor: pointer;
+    margin: 2px 4px 2px 0;
+  }
+  .isomer-chip:hover {
+    background: #e2e8f0;
+  }
+  .quack-footer {
+    height: 24px;
+    background: #ffffff;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 18px;
+    font-size: 10.5px;
+    color: #64748b;
+    flex-shrink: 0;
+  }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 18px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 11px;
+    color: #334155;
+    flex-shrink: 0;
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-sep {
+    width: 1px;
+    height: 16px;
+    background: #cbd5e1;
+    margin: 0 2px;
+  }
+  .ctrl-select {
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #ffffff;
+    color: #0f172a;
+    cursor: pointer;
+  }
+  .ctrl-slider {
+    width: 108px;
+    accent-color: #0f172a;
+    cursor: pointer;
+  }
+  .ctrl-val {
+    min-width: 30px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+  }
+  .ctrl-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ctrl-muted {
+    color: #64748b;
+    font-size: 10.5px;
+  }
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 18px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 10.5px;
+    color: #475569;
+    flex-shrink: 0;
+  }
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+  .leg-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .leg-grad {
+    display: inline-block;
+    width: 120px;
+    height: 8px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="brand-title">Citrulline ([M+H]+ m/z 176.1030)</span>
+    <span class="domain-pill" style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;cursor:pointer;" title="In-domain (risk 7%)" onclick="selectNode(0)">In-Domain</span>
+    <span class="brand-sub">Click any structure or spectrum peak to inspect its reaction pathway</span>
+  </div>
+  <div class="toolbar">
+    <span id="tree-tp-inst" style="display:inline-flex;gap:3px;align-items:center;"></span>
+    <span id="tree-tp-solv" style="display:inline-flex;gap:3px;align-items:center;"></span>
+    <span id="tree-exp-mount" style="display:inline-flex;gap:5px;align-items:center;"></span>
+    <button class="btn" id="btn-layout">Layout: Left-Right</button>
+    <button class="btn" id="btn-reset">Reset Zoom</button>
+    <button class="btn" id="btn-clear">Show All</button>
+    <button class="btn primary" id="btn-dl-svg">Download SVG</button>
+    <button class="btn" id="btn-dl-json">Download JSON</button>
+  </div>
+</header>
+<div class="filter-bar" id="filter-bar">
+  <div class="ctrl-group">
+    <label for="color-mode-sel">Color by:</label>
+    <select id="color-mode-sel" class="ctrl-select" title="Color nodes, transitions, and peaks by Protomer/Branch, m/z, Intensity %, or Barrier E0">
+      <option value="protomer">Protomer</option>
+      <option value="mz">m/z</option>
+      <option value="intensity">Intensity %</option>
+      <option value="barrier">Barrier E0 (eV)</option>
+    </select>
+  </div>
+  <span class="ctrl-sep"></span>
+  <div class="ctrl-group">
+    <span>Fragments &ge;</span>
+    <select id="frag-filter-metric" class="ctrl-select" title="Fragment filter metric">
+      <option value="intensity" selected>Intensity %</option>
+      <option value="confidence">Confidence %</option>
+    </select>
+    <input type="range" id="frag-filter-slider" class="ctrl-slider" min="0" max="100" step="1" value="0" title="Hide fragment ions below threshold %"/>
+    <span id="frag-filter-val" class="ctrl-val">0%</span>
+    <span id="frag-filter-count" class="ctrl-muted"></span>
+  </div>
+  <span class="ctrl-sep"></span>
+  <div class="ctrl-group">
+    <label class="ctrl-check" title="Scale line thickness proportionally to product %">
+      <input type="checkbox" id="edge-scale-chk"/> Edge width &prop; %
+    </label>
+    <select id="edge-metric" class="ctrl-select" title="Line scaling / dim metric">
+      <option value="intensity" selected>Intensity %</option>
+      <option value="confidence">Confidence %</option>
+    </select>
+    <span>Dim &lt;</span>
+    <input type="range" id="edge-dim-slider" class="ctrl-slider" min="0" max="100" step="1" value="0" title="Dim lines below product % threshold"/>
+    <span id="edge-dim-val" class="ctrl-val">0%</span>
+  </div>
+</div>
+<div class="legend-bar" id="legend-bar"></div>
+<main>
+  <div id="canvas-wrap">
+    <div id="svg-stage"></div>
+  </div>
+  <aside id="inspector">
+    <div class="insp-card" id="node-details">
+      <div class="insp-title">Reaction Pathway Inspector</div>
+      <div style="font-size:11.5px; color:#444444; line-height:1.45;">
+        Select any structure in the reaction scheme or any peak in the MS/MS spectrum to inspect candidate structures inferred by <b>bop / quack</b>.
+      </div>
+    </div>
+  </aside>
+</main>
+<footer class="quack-footer"><span>&copy; 2026 <strong>QUACK</strong> &middot; Zamboni Lab, ETH Zurich</span></footer>
+<script>
+const TREE = {"title":"Citrulline","compound_smiles":"O=C(N)NCCC[C@H](N)C(O)=O","compound_formula":"C6H13N3O3","adduct":"[M+H]+","precursor_mz":176.10296775787003,"neutral_exact_mass":175.09569129099003,"method":"CID","energy_label":"18.0 V","nodes":[{"id":0,"mz":176.10296775787003,"exact_mz":176.10296775787003,"smiles":"O=C(N)NCCC[C@H](N)C(O)=O","formula":"C6H14N3O3+","label":"Precursor [M+H]+","relative_intensity":100.0,"confidence_pct":100.0,"is_precursor":true,"depth":0,"candidates":[],"node_kind":"FragmentIon","protomer_ids":[],"protomer_weight":null,"isomer_group_mz":null,"isomer_index":null,"rearrangement_type":null,"is_key_fragment":false,"reaction_operator":null,"barrier_ev":null},{"id":1,"mz":159.07641864222097,"exact_mz":159.07641864222097,"smiles":"[NH3+][C@H](C(O)=O)CCCN=C=O","formula":"C6H11N2O3+","label":"m/z 159.0764","relative_intensity":22.44389951229095,"confidence_pct":100.0,"is_precursor":false,"depth":1,"candidates":[{"rank":1,"smiles":"[NH3+][C@H](C(O)=O)CCCN=C=O","formula":"C6H11N2O3+","exact_mz":159.07641864222097,"error_mda":0.0,"error_ppm":0.0,"confidence_pct":100.0,"mechanism_class":"Direct Cleavage","comment":"[M+H-H3N] (Elimination)","protomer_ids":[],"protomer_label":null,"rearrangement_type":null}],"node_kind":"FragmentIon","protomer_ids":[],"protomer_weight":null,"isomer_group_mz":null,"isomer_index":null,"rearrangement_type":null,"is_key_fragment":false,"reaction_operator":"Concerted Elimination","barrier_ev":0.9500653147697449},{"id":2,"mz":116.07060498596103,"exact_mz":116.07060498596103,"smiles":"[NH2+]1CCCC1C(O)=O","formula":"C5H10NO2+","label":"m/z 116.0706","relative_intensity":5.823517218232155,"confidence_pct":100.0,"is_precursor":false,"depth":1,"candidates":[{"rank":1,"smiles":"[NH2+]1CCCC1C(O)=O","formula":"C5H10NO2+","exact_mz":116.07060498596103,"error_mda":0.0,"error_ppm":0.0,"confidence_pct":100.0,"mechanism_class":"Direct Cleavage","comment":"[M+H-CH4N2O] (1-Bond Cleavage)","protomer_ids":[],"protomer_label":null,"rearrangement_type":null}],"node_kind":"FragmentIon","protomer_ids":[],"protomer_weight":null,"isomer_group_mz":null,"isomer_index":null,"rearrangement_type":null,"is_key_fragment":false,"reaction_operator":"Neutral Loss","barrier_ev":1.7620652914047241},{"id":3,"mz":113.070939338531,"exact_mz":113.070939338531,"smiles":"[NH2+]=CCCCN=C=O","formula":"C5H9N2O+","label":"m/z 113.0709","relative_intensity":31.490066647529602,"confidence_pct":100.0,"is_precursor":false,"depth":2,"candidates":[{"rank":1,"smiles":"[NH2+]=CCCCN=C=O","formula":"C5H9N2O+","exact_mz":113.070939338531,"error_mda":0.0,"error_ppm":0.0,"confidence_pct":100.0,"mechanism_class":"Direct Cleavage","comment":"1b-cut-HCOOH","protomer_ids":[],"protomer_label":null,"rearrangement_type":null}],"node_kind":"FragmentIon","protomer_ids":[],"protomer_weight":null,"isomer_group_mz":null,"isomer_index":null,"rearrangement_type":null,"is_key_fragment":false,"reaction_operator":"Heterolytic Cleavage","barrier_ev":2.5999999046325684},{"id":4,"mz":70.06512568236101,"exact_mz":70.06512568236101,"smiles":"[NH+]1CCCC=1","formula":"C4H8N+","label":"m/z 70.0651","relative_intensity":100.0,"confidence_pct":100.0,"is_precursor":false,"depth":1,"candidates":[{"rank":1,"smiles":"[NH+]1CCCC=1","formula":"C4H8N+","exact_mz":70.06512568236101,"error_mda":0.0,"error_ppm":0.0,"confidence_pct":100.0,"mechanism_class":"Direct Cleavage","comment":"[M+H-C2H6N2O3] (1-Bond Cleavage)","protomer_ids":[],"protomer_label":null,"rearrangement_type":null}],"node_kind":"FragmentIon","protomer_ids":[],"protomer_weight":null,"isomer_group_mz":null,"isomer_index":null,"rearrangement_type":null,"is_key_fragment":true,"reaction_operator":"Neutral Loss","barrier_ev":2.4456543922424316}],"edges":[{"from_id":0,"to_id":1,"delta_mz":17.02654911564906,"neutral_loss_formula":"-NH3","mechanism_class":"flowdag_neural_…","mechanism_detail":"[M+H-H3N] (Elimination)","transition_score":34.29551720619202,"edge_kind":"Fragmentation","protomer_id":null,"reaction_operator":"flowdag_neural_edge","barrier_ev":0.9500653147697449},{"from_id":0,"to_id":2,"delta_mz":60.03236277190901,"neutral_loss_formula":"-CH4N2O (Urea)","mechanism_class":"flowdag_neural_…","mechanism_detail":"[M+H-CH4N2O] (1-Bond Cleavage)","transition_score":1.7684144899249077,"edge_kind":"Fragmentation","protomer_id":null,"reaction_operator":"flowdag_neural_edge","barrier_ev":1.7620652914047241},{"from_id":1,"to_id":3,"delta_mz":46.00547930368997,"neutral_loss_formula":"-HCOOH","mechanism_class":"flowdag_neutral…","mechanism_detail":"1b-cut-HCOOH","transition_score":18.573828041553497,"edge_kind":"Fragmentation","protomer_id":null,"reaction_operator":"flowdag_neutral_loss","barrier_ev":2.5999999046325684},{"from_id":0,"to_id":4,"delta_mz":106.03784207550902,"neutral_loss_formula":"-C2H6N2O3","mechanism_class":"flowdag_neural_…","mechanism_detail":"[M+H-C2H6N2O3] (1-Bond Cleavage)","transition_score":19.51056867837906,"edge_kind":"Fragmentation","protomer_id":null,"reaction_operator":"flowdag_neural_edge","barrier_ev":2.5}],"protomers":[],"mode":"PredictedModelOnly","key_fragment":{"node_id":4,"mz":70.06512568236101,"exact_mz":70.06512568236101,"relative_intensity":100.0,"smiles":"[NH+]1CCCC=1","formula":"C4H8N+","reaction_operator":"Neutral Loss","barrier_ev":2.4456543922424316,"is_predicted_model":true},"key_fragments":[{"node_id":4,"mz":70.06512568236101,"exact_mz":70.06512568236101,"relative_intensity":100.0,"smiles":"[NH+]1CCCC=1","formula":"C4H8N+","reaction_operator":"Neutral Loss","barrier_ev":2.4456543922424316,"is_predicted_model":true},{"node_id":3,"mz":113.070939338531,"exact_mz":113.070939338531,"relative_intensity":31.490066647529602,"smiles":"[NH2+]=CCCCN=C=O","formula":"C5H9N2O+","reaction_operator":"Heterolytic Cleavage","barrier_ev":2.5999999046325684,"is_predicted_model":true},{"node_id":1,"mz":159.07641864222097,"exact_mz":159.07641864222097,"relative_intensity":22.44389951229095,"smiles":"[NH3+][C@H](C(O)=O)CCCN=C=O","formula":"C6H11N2O3+","reaction_operator":"Concerted Elimination","barrier_ev":0.9500653147697449,"is_predicted_model":true}],"domain_badge":{"tier_label":"in_domain","p4_risk":0.07076131270305701,"unseen_motif_count":0,"any_hard_oos":false,"summary":"In-domain (risk 7%)"},"teleport":{"default_instrument":"qtof","default_solvent":"gas","v_cid":18.0,"instruments":[{"label":"Q-TOF","key":"qtof","mean_e_star_ev":0.7,"t_vib_k":492.38,"e_dep_ev":1.12,"prec_survival":0.0034,"e_star_grid_ev":[0.0,0.5181,1.0361,1.5542,2.0722,2.5903,3.1083,3.6264,4.1444,4.6625,5.1805,5.6986,6.2166,6.7347,7.2527,7.7708,8.2888,8.8069,9.325,9.843,10.3611,10.8791,11.3972,11.9152,12.4333,12.9513,13.4694,13.9874,14.5055,15.0235,15.5416,16.0596],"p_diss_weights":[0.0,0.6623,0.3407,0.0021,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"node_yields":{"0":0.34,"1":14.0,"2":3.63,"3":19.64,"4":62.38}},{"label":"HCD","key":"hcd","mean_e_star_ev":0.7,"t_vib_k":491.75,"e_dep_ev":1.46,"prec_survival":0.0038,"e_star_grid_ev":[0.0,0.485,0.97,1.4551,1.9401,2.4251,2.9101,3.3952,3.8802,4.3652,4.8502,5.3353,5.8203,6.3053,6.7903,7.2754,7.7604,8.2454,8.7304,9.2155,9.7005,10.1855,10.6705,11.1556,11.6406,12.1256,12.6106,13.0957,13.5807,14.0657,14.5507,15.0358],"p_diss_weights":[0.0,0.5829,0.3989,0.0202,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"node_yields":{"0":0.38,"1":14.0,"2":3.63,"3":19.64,"4":62.36}},{"label":"IT-CID","key":"it_cid","mean_e_star_ev":0.66,"t_vib_k":476.64,"e_dep_ev":1.05,"prec_survival":0.0,"e_star_grid_ev":[0.0,0.2558,0.5115,0.7673,1.023,1.2788,1.5345,1.7903,2.0461,2.3018,2.5576,2.8133,3.0691,3.3248,3.5806,3.8363,4.0921,4.3479,4.6036,4.8594,5.1151,5.3709,5.6266,5.8824,6.1382,6.3939,6.6497,6.9054,7.1612,7.4169,7.6727,7.9284],"p_diss_weights":[0.0,0.0,0.5833,0.3593,0.0733,0.0008,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"node_yields":{"0":0.0,"1":14.05,"2":3.65,"3":19.71,"4":62.59}}],"solvents":[{"label":"Gas","key":"gas","protomers":[{"id":0,"label":"N5 (prim-amine N)","weight":0.544,"delta_e_ev":0.0},{"id":1,"label":"O1 (amide =O) [lactam-lactim tautomer]","weight":0.3255,"delta_e_ev":0.14},{"id":2,"label":"N3 (amide N) [lactam-lactim tautomer]","weight":0.0653,"delta_e_ev":0.68},{"id":3,"label":"N6 (amide N) [lactam-lactim tautomer]","weight":0.0653,"delta_e_ev":0.68}]},{"label":"MeCN","key":"mecn","protomers":[{"id":0,"label":"N5 (prim-amine N)","weight":0.6354,"delta_e_ev":0.0},{"id":1,"label":"O1 (amide =O) [lactam-lactim tautomer]","weight":0.212,"delta_e_ev":0.31},{"id":2,"label":"N3 (amide N) [lactam-lactim tautomer]","weight":0.0763,"delta_e_ev":0.86},{"id":3,"label":"N6 (amide N) [lactam-lactim tautomer]","weight":0.0763,"delta_e_ev":0.86}]},{"label":"Water","key":"water","protomers":[{"id":0,"label":"N5 (prim-amine N)","weight":0.7353,"delta_e_ev":0.0},{"id":1,"label":"O1 (amide =O) [lactam-lactim tautomer]","weight":0.0882,"delta_e_ev":1.23},{"id":2,"label":"N3 (amide N) [lactam-lactim tautomer]","weight":0.0882,"delta_e_ev":1.84},{"id":3,"label":"N6 (amide N) [lactam-lactim tautomer]","weight":0.0882,"delta_e_ev":1.84}]}]}};
+const CAND_SVGS = {"[NH3+][C@H](C(O)=O)CCCN=C=O":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 130\" width=\"220\" height=\"130\"><line x1=\"88.6\" y1=\"69.4\" x2=\"66.5\" y2=\"58.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"88.6\" y1=\"69.4\" x2=\"109.3\" y2=\"55.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"131.4\" y1=\"67.1\" x2=\"152.1\" y2=\"53.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"131.4\" y1=\"67.1\" x2=\"109.3\" y2=\"55.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"65.7\" y1=\"53.3\" x2=\"66.8\" y2=\"53.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"64.8\" y1=\"48.4\" x2=\"67.1\" y2=\"48.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"64.0\" y1=\"43.5\" x2=\"67.4\" y2=\"43.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"63.2\" y1=\"38.6\" x2=\"67.7\" y2=\"38.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"62.3\" y1=\"33.7\" x2=\"68.0\" y2=\"33.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"23.7\" y1=\"60.6\" x2=\"45.8\" y2=\"71.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"174.9\" y1=\"63.4\" x2=\"152.8\" y2=\"52.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"173.5\" y1=\"66.1\" x2=\"151.5\" y2=\"54.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"173.5\" y1=\"66.1\" x2=\"195.6\" y2=\"77.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"174.9\" y1=\"63.4\" x2=\"197.0\" y2=\"74.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"44.3\" y1=\"71.8\" x2=\"45.7\" y2=\"96.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"47.3\" y1=\"71.7\" x2=\"48.6\" y2=\"96.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"45.8\" y1=\"71.8\" x2=\"66.5\" y2=\"58.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"51.0\" y=\"27.4\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"65.2\" y=\"34.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₃⁺</text><rect x=\"15.9\" y=\"54.5\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"23.7\" y=\"61.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">HO</text><rect x=\"169.2\" y=\"58.6\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"174.2\" y=\"65.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"147.1\" y=\"47.5\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"152.1\" y=\"54.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"191.3\" y=\"69.8\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"196.3\" y=\"76.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"42.1\" y=\"90.4\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"47.1\" y=\"97.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text></svg>","[NH2+]1CCCC1C(O)=O":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 130\" width=\"220\" height=\"130\"><line x1=\"146.3\" y1=\"42.8\" x2=\"133.9\" y2=\"64.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"148.9\" y1=\"44.3\" x2=\"136.5\" y2=\"65.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"135.2\" y1=\"65.0\" x2=\"147.6\" y2=\"86.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"135.2\" y1=\"65.0\" x2=\"110.5\" y2=\"65.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"72.4\" y1=\"52.6\" x2=\"95.9\" y2=\"45.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"72.4\" y1=\"52.6\" x2=\"72.4\" y2=\"77.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"95.9\" y1=\"85.0\" x2=\"72.4\" y2=\"77.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"95.9\" y1=\"85.0\" x2=\"110.5\" y2=\"65.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"95.9\" y1=\"45.0\" x2=\"110.5\" y2=\"65.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"142.6\" y=\"37.5\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"147.6\" y=\"44.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"81.7\" y=\"78.9\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"95.9\" y=\"85.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂⁺</text><rect x=\"139.8\" y=\"80.3\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"147.6\" y=\"86.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text></svg>","[NH2+]=CCCCN=C=O":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 130\" width=\"220\" height=\"130\"><line x1=\"33.9\" y1=\"57.2\" x2=\"54.4\" y2=\"71.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"35.6\" y1=\"54.7\" x2=\"56.1\" y2=\"68.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"141.4\" y1=\"77.2\" x2=\"163.7\" y2=\"66.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"140.1\" y1=\"74.5\" x2=\"162.4\" y2=\"63.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"140.8\" y1=\"75.8\" x2=\"120.3\" y2=\"62.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"163.7\" y1=\"66.3\" x2=\"185.9\" y2=\"55.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"162.4\" y1=\"63.7\" x2=\"184.6\" y2=\"52.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"98.0\" y1=\"72.8\" x2=\"120.3\" y2=\"62.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"98.0\" y1=\"72.8\" x2=\"77.5\" y2=\"59.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"77.5\" y1=\"59.0\" x2=\"55.2\" y2=\"69.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"20.5\" y=\"49.9\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"34.7\" y=\"56.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">H₂N⁺</text><rect x=\"135.8\" y=\"69.7\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"140.8\" y=\"76.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"158.0\" y=\"58.9\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"163.0\" y=\"65.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"180.3\" y=\"48.0\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"185.3\" y=\"54.7\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text></svg>","O=C(N)NCCC[C@H](N)C(O)=O":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 130\" width=\"220\" height=\"130\"><line x1=\"23.5\" y1=\"54.3\" x2=\"44.4\" y2=\"67.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"25.1\" y1=\"51.8\" x2=\"46.0\" y2=\"65.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"173.7\" y1=\"71.6\" x2=\"195.7\" y2=\"60.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"172.3\" y1=\"71.6\" x2=\"171.2\" y2=\"96.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"175.2\" y1=\"71.7\" x2=\"174.2\" y2=\"96.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"173.7\" y1=\"71.6\" x2=\"152.8\" y2=\"58.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"44.2\" y1=\"91.1\" x2=\"45.2\" y2=\"66.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"130.9\" y1=\"69.9\" x2=\"110.0\" y2=\"56.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"130.9\" y1=\"69.9\" x2=\"152.8\" y2=\"58.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"152.5\" y1=\"53.4\" x2=\"153.6\" y2=\"53.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"152.1\" y1=\"48.4\" x2=\"154.4\" y2=\"48.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"151.7\" y1=\"43.5\" x2=\"155.1\" y2=\"43.6\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"151.4\" y1=\"38.5\" x2=\"155.9\" y2=\"38.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"151.0\" y1=\"33.5\" x2=\"156.7\" y2=\"33.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"67.2\" y1=\"54.9\" x2=\"88.1\" y2=\"68.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"67.2\" y1=\"54.9\" x2=\"45.2\" y2=\"66.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"88.1\" y1=\"68.1\" x2=\"110.0\" y2=\"56.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"19.3\" y=\"47.0\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"24.3\" y=\"53.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"33.2\" y=\"85.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"44.2\" y=\"91.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"142.8\" y=\"27.5\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"153.8\" y=\"34.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"59.3\" y=\"48.7\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"67.2\" y=\"55.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"187.8\" y=\"54.0\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"195.7\" y=\"60.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"167.7\" y=\"90.2\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"172.7\" y=\"96.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text></svg>","[NH+]1CCCC=1":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 220 130\" width=\"220\" height=\"130\"><line x1=\"94.1\" y1=\"49.1\" x2=\"118.5\" y2=\"45.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"98.0\" y1=\"51.4\" x2=\"115.6\" y2=\"48.6\" stroke=\"#111111\" stroke-width=\"1.24\" stroke-linecap=\"round\"/><line x1=\"94.1\" y1=\"49.1\" x2=\"90.2\" y2=\"73.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"129.8\" y1=\"67.3\" x2=\"118.5\" y2=\"45.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"129.8\" y1=\"67.3\" x2=\"112.3\" y2=\"84.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"112.3\" y1=\"84.8\" x2=\"90.2\" y2=\"73.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"83.1\" y=\"43.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"94.1\" y=\"49.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH⁺</text></svg>"};
+const EDGE_ARROW_SVGS = {"0->1":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 250 148\" width=\"250\" height=\"148\" color=\"#111111\"><rect width=\"250\" height=\"148\" rx=\"8\" fill=\"#ffffff\"/><line x1=\"38.5\" y1=\"63.3\" x2=\"59.4\" y2=\"76.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"40.1\" y1=\"60.8\" x2=\"61.0\" y2=\"74.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"210.7\" y2=\"69.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"187.3\" y1=\"80.6\" x2=\"186.2\" y2=\"105.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"190.2\" y1=\"80.7\" x2=\"189.2\" y2=\"105.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"59.2\" y1=\"100.1\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"167.5\" y1=\"62.4\" x2=\"168.6\" y2=\"62.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"167.1\" y1=\"57.4\" x2=\"169.4\" y2=\"57.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.7\" y1=\"52.5\" x2=\"170.1\" y2=\"52.6\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.4\" y1=\"47.5\" x2=\"170.9\" y2=\"47.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.0\" y1=\"42.5\" x2=\"171.7\" y2=\"42.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"103.1\" y2=\"77.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"103.1\" y1=\"77.1\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"34.3\" y=\"56.0\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"39.3\" y=\"62.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"48.2\" y=\"94.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"59.2\" y=\"100.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"157.8\" y=\"36.5\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"168.8\" y=\"43.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"74.3\" y=\"57.7\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"82.2\" y=\"64.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"202.8\" y=\"63.0\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"210.7\" y=\"69.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"182.7\" y=\"99.2\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"187.7\" y=\"105.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><defs><marker id=\"ca-b1b227ca-ah-0\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#dc2626\"/></marker><marker id=\"ca-b1b227ca-ah-1\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#0891b2\"/></marker></defs><g class=\"electron-pushing-layer\"><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 111.7 70.8 Q 73.3 31.8 26.7 60.2\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-0)\"/><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 229.3 68.1 Q 227.7 81.3 215.9 75.1\" fill=\"none\" stroke=\"#0891b2\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-1)\"/></g></svg>","0->2":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 250 148\" width=\"250\" height=\"148\" color=\"#111111\"><rect width=\"250\" height=\"148\" rx=\"8\" fill=\"#ffffff\"/><line x1=\"38.5\" y1=\"63.3\" x2=\"59.4\" y2=\"76.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"40.1\" y1=\"60.8\" x2=\"61.0\" y2=\"74.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"210.7\" y2=\"69.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"187.3\" y1=\"80.6\" x2=\"186.2\" y2=\"105.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"190.2\" y1=\"80.7\" x2=\"189.2\" y2=\"105.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"59.2\" y1=\"100.1\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"167.5\" y1=\"62.4\" x2=\"168.6\" y2=\"62.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"167.1\" y1=\"57.4\" x2=\"169.4\" y2=\"57.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.7\" y1=\"52.5\" x2=\"170.1\" y2=\"52.6\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.4\" y1=\"47.5\" x2=\"170.9\" y2=\"47.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.0\" y1=\"42.5\" x2=\"171.7\" y2=\"42.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"103.1\" y2=\"77.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"103.1\" y1=\"77.1\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"34.3\" y=\"56.0\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"39.3\" y=\"62.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"48.2\" y=\"94.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"59.2\" y=\"100.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"157.8\" y=\"36.5\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"168.8\" y=\"43.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"74.3\" y=\"57.7\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"82.2\" y=\"64.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"202.8\" y=\"63.0\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"210.7\" y=\"69.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"182.7\" y=\"99.2\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"187.7\" y=\"105.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><defs><marker id=\"ca-b1b227ca-ah-0\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#dc2626\"/></marker><marker id=\"ca-b1b227ca-ah-1\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#0891b2\"/></marker></defs><g class=\"electron-pushing-layer\"><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 111.7 70.8 Q 73.3 31.8 26.7 60.2\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-0)\"/><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 229.3 68.1 Q 227.7 81.3 215.9 75.1\" fill=\"none\" stroke=\"#0891b2\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-1)\"/></g></svg>","0->4":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 250 148\" width=\"250\" height=\"148\" color=\"#111111\"><rect width=\"250\" height=\"148\" rx=\"8\" fill=\"#ffffff\"/><line x1=\"38.5\" y1=\"63.3\" x2=\"59.4\" y2=\"76.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"40.1\" y1=\"60.8\" x2=\"61.0\" y2=\"74.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"210.7\" y2=\"69.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"187.3\" y1=\"80.6\" x2=\"186.2\" y2=\"105.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"190.2\" y1=\"80.7\" x2=\"189.2\" y2=\"105.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.7\" y1=\"80.6\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"59.2\" y1=\"100.1\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"145.9\" y1=\"78.9\" x2=\"167.8\" y2=\"67.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"167.5\" y1=\"62.4\" x2=\"168.6\" y2=\"62.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"167.1\" y1=\"57.4\" x2=\"169.4\" y2=\"57.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.7\" y1=\"52.5\" x2=\"170.1\" y2=\"52.6\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.4\" y1=\"47.5\" x2=\"170.9\" y2=\"47.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"166.0\" y1=\"42.5\" x2=\"171.7\" y2=\"42.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"103.1\" y2=\"77.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"82.2\" y1=\"63.9\" x2=\"60.2\" y2=\"75.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"103.1\" y1=\"77.1\" x2=\"125.0\" y2=\"65.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"34.3\" y=\"56.0\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"39.3\" y=\"62.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"48.2\" y=\"94.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"59.2\" y=\"100.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"157.8\" y=\"36.5\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"168.8\" y=\"43.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"74.3\" y=\"57.7\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"82.2\" y=\"64.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"202.8\" y=\"63.0\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"210.7\" y=\"69.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"182.7\" y=\"99.2\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"187.7\" y=\"105.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><defs><marker id=\"ca-b1b227ca-ah-0\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#dc2626\"/></marker><marker id=\"ca-b1b227ca-ah-1\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#0891b2\"/></marker></defs><g class=\"electron-pushing-layer\"><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 111.7 70.8 Q 73.3 31.8 26.7 60.2\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-0)\"/><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 229.3 68.1 Q 227.7 81.3 215.9 75.1\" fill=\"none\" stroke=\"#0891b2\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-b1b227ca-ah-1)\"/></g></svg>","1->3":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 250 148\" width=\"250\" height=\"148\" color=\"#111111\"><rect width=\"250\" height=\"148\" rx=\"8\" fill=\"#ffffff\"/><line x1=\"103.6\" y1=\"78.4\" x2=\"81.5\" y2=\"67.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"103.6\" y1=\"78.4\" x2=\"124.3\" y2=\"64.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"146.4\" y1=\"76.1\" x2=\"167.1\" y2=\"62.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"146.4\" y1=\"76.1\" x2=\"124.3\" y2=\"64.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"80.7\" y1=\"62.3\" x2=\"81.8\" y2=\"62.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"79.8\" y1=\"57.4\" x2=\"82.1\" y2=\"57.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"79.0\" y1=\"52.5\" x2=\"82.4\" y2=\"52.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"78.2\" y1=\"47.6\" x2=\"82.7\" y2=\"47.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"77.3\" y1=\"42.7\" x2=\"83.0\" y2=\"42.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"38.7\" y1=\"69.6\" x2=\"60.8\" y2=\"80.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"189.9\" y1=\"72.4\" x2=\"167.8\" y2=\"61.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.5\" y1=\"75.1\" x2=\"166.5\" y2=\"63.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"188.5\" y1=\"75.1\" x2=\"210.6\" y2=\"86.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"189.9\" y1=\"72.4\" x2=\"212.0\" y2=\"83.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"59.3\" y1=\"80.8\" x2=\"60.7\" y2=\"105.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"62.3\" y1=\"80.7\" x2=\"63.6\" y2=\"105.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"60.8\" y1=\"80.8\" x2=\"81.5\" y2=\"67.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"66.0\" y=\"36.4\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"80.2\" y=\"43.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₃⁺</text><rect x=\"30.9\" y=\"63.5\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"38.7\" y=\"70.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">HO</text><rect x=\"184.2\" y=\"67.6\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"189.2\" y=\"74.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"162.1\" y=\"56.5\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"167.1\" y=\"63.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"206.3\" y=\"78.8\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"211.3\" y=\"85.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"57.1\" y=\"99.4\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"62.1\" y=\"106.0\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><defs><marker id=\"ca-c0b39910-ah-0\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#dc2626\"/></marker><marker id=\"ca-c0b39910-ah-1\" viewBox=\"0 0 10 10\" refX=\"8.5\" refY=\"5\" markerWidth=\"6.5\" markerHeight=\"6.5\" orient=\"auto-start-reverse\"><path d=\"M 0 1.2 L 9.2 5 L 0 8.8 L 2.2 5 z\" fill=\"#0891b2\"/></marker></defs><g class=\"electron-pushing-layer\"><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 125.0 77.9 Q 115.8 92.4 105.1 79.0\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-c0b39910-ah-0)\"/><path class=\"curved-electron-arrow\" data-kind=\"full\" d=\"M 175.9 60.2 Q 175.7 73.5 163.4 68.4\" fill=\"none\" stroke=\"#0891b2\" stroke-width=\"1.65\" stroke-linecap=\"round\" marker-end=\"url(#ca-c0b39910-ah-1)\"/></g></svg>"};
+const SVG_TD = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 338 860\" width=\"338\" height=\"860\" style=\"background:#ffffff; font-family:Arial, Helvetica, sans-serif;\">\n  <defs>\n    <marker id=\"chem-arrow\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#111111\"/>\n    </marker>\n    <marker id=\"chem-arrow-p0\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#2563eb\"/>\n    </marker>\n    <marker id=\"chem-arrow-p1\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#d97706\"/>\n    </marker>\n    <marker id=\"chem-arrow-p2\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#7c3aed\"/>\n    </marker>\n    <marker id=\"chem-arrow-p3\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#059669\"/>\n    </marker>\n    <marker id=\"chem-arrow-p4\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#db2777\"/>\n    </marker>\n    <marker id=\"chem-arrow-p5\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#0891b2\"/>\n    </marker>\n    <marker id=\"chem-arrow-h-dc2626\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#dc2626\"/>\n    </marker>\n    <marker id=\"chem-arrow-h-cb5210\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#cb5210\"/>\n    </marker>\n  </defs>\n  <text x=\"169.0\" y=\"15\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#111111\">Citrulline</text>  <text x=\"169.0\" y=\"28\" text-anchor=\"middle\" font-size=\"9.6\" font-weight=\"700\" fill=\"#111111\">[C₆H₁₃N₃O₃ [M+H]+]   m/z 176.1030</text>  <text x=\"169.0\" y=\"40\" text-anchor=\"middle\" font-size=\"8.4\" fill=\"#555555\">CID (18.0 V) · QC Model Only · Key m/z 70.0651</text>  <g class=\"tree-edge\" data-from=\"0\" data-to=\"1\" data-protomer=\"\">    <line x1=\"169.0\" y1=\"178.0\" x2=\"86.0\" y2=\"242.0\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"78.5\" y=\"201.4\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"120.9\" y=\"209.6\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-NH₃</text>    <text x=\"120.9\" y=\"219.1\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"120.9\" y=\"227.3\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 0.95 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"0\" data-to=\"2\" data-protomer=\"\">    <line x1=\"169.0\" y1=\"178.0\" x2=\"252.0\" y2=\"242.0\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"174.7\" y=\"201.4\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"217.1\" y=\"209.6\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-CH₄N₂O (Urea)</text>    <text x=\"217.1\" y=\"219.1\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"217.1\" y=\"227.3\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 1.76 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"1\" data-to=\"3\" data-protomer=\"\">    <path d=\"M 86.0 366.0 L 169.0 378.0 L 169.0 572.8 L 86.0 618.0\" fill=\"none\" stroke=\"#cb5210\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-cb5210)\"/>    <rect x=\"85.1\" y=\"581.6\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"127.5\" y=\"589.9\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#cb5210\">-HCOOH</text>    <text x=\"127.5\" y=\"599.4\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neutral…</text>    <text x=\"127.5\" y=\"607.6\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 2.60 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"0\" data-to=\"4\" data-protomer=\"\">    <path d=\"M 169.0 178.0 L 169.0 384.8 L 252.0 430.0\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"168.1\" y=\"393.6\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"210.5\" y=\"401.9\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-C₂H₆N₂O₃</text>    <text x=\"210.5\" y=\"411.4\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"210.5\" y=\"419.6\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 2.50 eV</text>  </g>\n  <g class=\"tree-node\" id=\"node-0\" data-node-id=\"0\" data-mz=\"176.1030\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"95.0\" y=\"52.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.35\" stroke-opacity=\"0.72\"/><line x1=\"102.9\" y1=\"94.9\" x2=\"118.8\" y2=\"105.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"104.1\" y1=\"92.9\" x2=\"120.1\" y2=\"103.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"217.7\" y1=\"108.1\" x2=\"234.5\" y2=\"99.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"216.5\" y1=\"108.0\" x2=\"215.8\" y2=\"126.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"218.9\" y1=\"108.1\" x2=\"218.2\" y2=\"127.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"217.7\" y1=\"108.1\" x2=\"201.8\" y2=\"97.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"118.7\" y1=\"122.9\" x2=\"119.5\" y2=\"104.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"185.0\" y1=\"106.7\" x2=\"169.0\" y2=\"96.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"185.0\" y1=\"106.7\" x2=\"201.8\" y2=\"97.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"201.4\" y1=\"94.1\" x2=\"202.4\" y2=\"94.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"201.1\" y1=\"90.3\" x2=\"203.0\" y2=\"90.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"200.8\" y1=\"86.5\" x2=\"203.7\" y2=\"86.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"200.5\" y1=\"82.7\" x2=\"204.3\" y2=\"82.9\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"200.1\" y1=\"78.9\" x2=\"204.9\" y2=\"79.1\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"136.2\" y1=\"95.2\" x2=\"152.2\" y2=\"105.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"136.2\" y1=\"95.2\" x2=\"119.5\" y2=\"104.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"152.2\" y1=\"105.4\" x2=\"169.0\" y2=\"96.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"98.5\" y=\"88.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"103.5\" y=\"94.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"108.4\" y=\"117.2\" width=\"20.7\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"118.7\" y=\"123.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"192.2\" y=\"73.3\" width=\"20.7\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"202.5\" y=\"79.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"128.9\" y=\"89.5\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"136.2\" y=\"95.7\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"227.1\" y=\"93.5\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"234.5\" y=\"99.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"212.0\" y=\"121.2\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"217.0\" y=\"127.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"169.0\" y=\"161.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#dc2626\">[M+H]+   m/z 176.1030</text>    <text x=\"169.0\" y=\"172.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₆H₁₄N₃O₃⁺</text>  </g>\n  <g class=\"tree-node\" id=\"node-1\" data-node-id=\"1\" data-mz=\"159.0764\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"12.0\" y=\"240.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#cb5210\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"69.8\" y1=\"294.4\" x2=\"53.0\" y2=\"285.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"69.8\" y1=\"294.4\" x2=\"85.5\" y2=\"284.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"102.2\" y1=\"292.6\" x2=\"118.0\" y2=\"282.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"102.2\" y1=\"292.6\" x2=\"85.5\" y2=\"284.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"52.3\" y1=\"282.1\" x2=\"53.3\" y2=\"282.1\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"51.6\" y1=\"278.4\" x2=\"53.5\" y2=\"278.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"50.9\" y1=\"274.7\" x2=\"53.8\" y2=\"274.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"50.3\" y1=\"271.0\" x2=\"54.1\" y2=\"270.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"49.6\" y1=\"267.2\" x2=\"54.4\" y2=\"267.0\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"20.5\" y1=\"287.6\" x2=\"37.3\" y2=\"296.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"135.3\" y1=\"289.7\" x2=\"118.5\" y2=\"281.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"134.2\" y1=\"291.9\" x2=\"117.4\" y2=\"283.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"134.2\" y1=\"291.9\" x2=\"151.0\" y2=\"300.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"135.3\" y1=\"289.7\" x2=\"152.0\" y2=\"298.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"36.1\" y1=\"296.2\" x2=\"37.1\" y2=\"315.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"38.5\" y1=\"296.1\" x2=\"39.5\" y2=\"314.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"37.3\" y1=\"296.1\" x2=\"53.0\" y2=\"285.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"38.7\" y=\"261.4\" width=\"26.6\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"52.0\" y=\"267.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₃⁺</text><rect x=\"13.1\" y=\"281.9\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"20.5\" y=\"288.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">HO</text><rect x=\"129.7\" y=\"285.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"134.7\" y=\"291.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"113.0\" y=\"276.6\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"118.0\" y=\"282.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"146.5\" y=\"293.6\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"151.5\" y=\"299.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"33.3\" y=\"309.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"38.3\" y=\"315.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"86.0\" y=\"349.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#cb5210\">m/z 159.0764</text>    <text x=\"86.0\" y=\"360.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₆H₁₁N₂O₃⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-2\" data-node-id=\"2\" data-mz=\"116.0706\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"178.0\" y=\"240.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#06957c\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"288.3\" y1=\"268.8\" x2=\"275.9\" y2=\"290.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"290.9\" y1=\"270.3\" x2=\"278.5\" y2=\"291.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"277.2\" y1=\"291.0\" x2=\"289.6\" y2=\"312.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"277.2\" y1=\"291.0\" x2=\"252.5\" y2=\"291.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"214.4\" y1=\"278.6\" x2=\"237.9\" y2=\"271.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"214.4\" y1=\"278.6\" x2=\"214.4\" y2=\"303.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"237.9\" y1=\"311.0\" x2=\"214.4\" y2=\"303.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"237.9\" y1=\"311.0\" x2=\"252.5\" y2=\"291.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"237.9\" y1=\"271.0\" x2=\"252.5\" y2=\"291.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"284.6\" y=\"263.5\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"289.6\" y=\"270.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"223.7\" y=\"304.9\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"237.9\" y=\"311.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂⁺</text><rect x=\"281.8\" y=\"306.3\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"289.6\" y=\"312.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text>    <text class=\"node-mz-text\" x=\"252.0\" y=\"349.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#06957c\">m/z 116.0706</text>    <text x=\"252.0\" y=\"360.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₅H₁₀NO₂⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-3\" data-node-id=\"3\" data-mz=\"113.0709\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"12.0\" y=\"616.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#069485\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"19.8\" y1=\"660.2\" x2=\"37.6\" y2=\"672.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"21.2\" y1=\"658.1\" x2=\"39.1\" y2=\"670.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"113.3\" y1=\"677.6\" x2=\"132.7\" y2=\"668.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"112.2\" y1=\"675.3\" x2=\"131.6\" y2=\"665.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"112.8\" y1=\"676.4\" x2=\"94.9\" y2=\"664.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"132.7\" y1=\"668.2\" x2=\"152.1\" y2=\"658.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"131.6\" y1=\"665.8\" x2=\"150.9\" y2=\"656.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"75.6\" y1=\"673.8\" x2=\"94.9\" y2=\"664.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"75.6\" y1=\"673.8\" x2=\"57.7\" y2=\"661.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"57.7\" y1=\"661.8\" x2=\"38.4\" y2=\"671.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"7.2\" y=\"653.4\" width=\"26.6\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"20.5\" y=\"659.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">H₂N⁺</text><rect x=\"107.8\" y=\"670.7\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"112.8\" y=\"676.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"127.1\" y=\"661.2\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"132.1\" y=\"667.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"146.5\" y=\"651.8\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"151.5\" y=\"658.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"86.0\" y=\"725.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#069485\">m/z 113.0709</text>    <text x=\"86.0\" y=\"736.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₅H₉N₂O⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-4\" data-node-id=\"4\" data-mz=\"70.0651\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"178.0\" y=\"428.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2.15\" stroke-opacity=\"0.96\"/><line x1=\"236.1\" y1=\"463.1\" x2=\"260.5\" y2=\"459.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"240.0\" y1=\"465.4\" x2=\"257.6\" y2=\"462.6\" stroke=\"#111111\" stroke-width=\"1.24\" stroke-linecap=\"round\"/><line x1=\"236.1\" y1=\"463.1\" x2=\"232.2\" y2=\"487.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"271.8\" y1=\"481.3\" x2=\"260.5\" y2=\"459.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"271.8\" y1=\"481.3\" x2=\"254.3\" y2=\"498.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"254.3\" y1=\"498.8\" x2=\"232.2\" y2=\"487.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"225.1\" y=\"457.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"236.1\" y=\"463.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH⁺</text>    <text class=\"node-mz-text\" x=\"252.0\" y=\"537.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#2563eb\">KEY  m/z 70.0651</text>    <text x=\"252.0\" y=\"548.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₄H₈N⁺  (100%)</text>  </g>\n  <line x1=\"22.0\" y1=\"822.0\" x2=\"326.0\" y2=\"822.0\" stroke=\"#111111\" stroke-width=\"0.95\"/>  <line x1=\"22.0\" y1=\"768.0\" x2=\"22.0\" y2=\"822.0\" stroke=\"#111111\" stroke-width=\"0.95\"/>  <text x=\"174.0\" y=\"839.0\" text-anchor=\"middle\" font-size=\"8.0\" fill=\"#555555\">m/z</text>  <line x1=\"61.6\" y1=\"822.0\" x2=\"61.6\" y2=\"825.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"61.6\" y=\"833.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">75</text>  <line x1=\"120.0\" y1=\"822.0\" x2=\"120.0\" y2=\"825.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"120.0\" y=\"833.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">100</text>  <line x1=\"178.5\" y1=\"822.0\" x2=\"178.5\" y2=\"825.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"178.5\" y=\"833.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">125</text>  <line x1=\"236.9\" y1=\"822.0\" x2=\"236.9\" y2=\"825.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"236.9\" y=\"833.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">150</text>  <line x1=\"295.4\" y1=\"822.0\" x2=\"295.4\" y2=\"825.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"295.4\" y=\"833.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">175</text>  <g class=\"spec-peak\" data-node-id=\"0\">    <line class=\"spec-stick\" x1=\"297.9\" y1=\"822.0\" x2=\"297.9\" y2=\"805.3\" stroke=\"#dc2626\" stroke-width=\"1.5\" stroke-dasharray=\"3,2\"/>    <text class=\"spec-mz-lbl\" x=\"297.9\" y=\"802.3\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#dc2626\">176.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"1\">    <line class=\"spec-stick\" x1=\"258.1\" y1=\"822.0\" x2=\"258.1\" y2=\"812.1\" stroke=\"#cb5210\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"258.1\" y=\"809.1\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#cb5210\">159.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"2\">    <line class=\"spec-stick\" x1=\"157.6\" y1=\"822.0\" x2=\"157.6\" y2=\"816.7\" stroke=\"#06957c\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"157.6\" y=\"813.7\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#06957c\">116.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"3\">    <line class=\"spec-stick\" x1=\"150.6\" y1=\"822.0\" x2=\"150.6\" y2=\"808.1\" stroke=\"#069485\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"150.6\" y=\"805.1\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#069485\">113.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"4\">    <line class=\"spec-stick\" x1=\"50.1\" y1=\"822.0\" x2=\"50.1\" y2=\"778.0\" stroke=\"#2563eb\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"50.1\" y=\"775.0\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#2563eb\">70.1</text>  </g>\n  <text x=\"326.0\" y=\"854.0\" text-anchor=\"end\" font-size=\"7.6\" fill=\"#555555\" opacity=\"0.72\" class=\"quack-watermark\">© 2026 QUACK · Zamboni Lab, ETH Zurich</text>\n</svg>\n";
+const SVG_LR = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 644 598\" width=\"644\" height=\"598\" style=\"background:#ffffff; font-family:Arial, Helvetica, sans-serif;\">\n  <defs>\n    <marker id=\"chem-arrow\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#111111\"/>\n    </marker>\n    <marker id=\"chem-arrow-p0\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#2563eb\"/>\n    </marker>\n    <marker id=\"chem-arrow-p1\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#d97706\"/>\n    </marker>\n    <marker id=\"chem-arrow-p2\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#7c3aed\"/>\n    </marker>\n    <marker id=\"chem-arrow-p3\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#059669\"/>\n    </marker>\n    <marker id=\"chem-arrow-p4\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#db2777\"/>\n    </marker>\n    <marker id=\"chem-arrow-p5\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#0891b2\"/>\n    </marker>\n    <marker id=\"chem-arrow-h-dc2626\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#dc2626\"/>\n    </marker>\n    <marker id=\"chem-arrow-h-cb5210\" viewBox=\"0 0 10 8\" refX=\"8.5\" refY=\"4\" markerWidth=\"7.5\" markerHeight=\"6.25\" markerUnits=\"userSpaceOnUse\" orient=\"auto-start-reverse\">\n      <path d=\"M 0 1 L 9 4 L 0 7 L 1.8 4 z\" fill=\"#cb5210\"/>\n    </marker>\n  </defs>\n  <text x=\"322.0\" y=\"15\" text-anchor=\"middle\" font-size=\"11.2\" font-weight=\"700\" fill=\"#111111\">Citrulline</text>  <text x=\"322.0\" y=\"28\" text-anchor=\"middle\" font-size=\"9.6\" font-weight=\"700\" fill=\"#111111\">[C₆H₁₃N₃O₃ [M+H]+]   m/z 176.1030</text>  <text x=\"322.0\" y=\"40\" text-anchor=\"middle\" font-size=\"8.4\" fill=\"#555555\">CID (18.0 V) · QC Model Only · Key m/z 70.0651</text>  <g class=\"tree-edge\" data-from=\"0\" data-to=\"1\" data-protomer=\"\">    <line x1=\"158.0\" y1=\"258.5\" x2=\"254.0\" y2=\"110.5\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"163.6\" y=\"170.8\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"206.0\" y=\"179.0\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-NH₃</text>    <text x=\"206.0\" y=\"188.5\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"206.0\" y=\"196.7\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 0.95 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"0\" data-to=\"2\" data-protomer=\"\">    <line x1=\"158.0\" y1=\"258.5\" x2=\"254.0\" y2=\"258.5\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"163.6\" y=\"244.8\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"206.0\" y=\"253.0\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-CH₄N₂O (Urea)</text>    <text x=\"206.0\" y=\"262.5\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"206.0\" y=\"270.7\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 1.76 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"1\" data-to=\"3\" data-protomer=\"\">    <line x1=\"390.0\" y1=\"110.5\" x2=\"486.0\" y2=\"258.5\" stroke=\"#cb5210\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-cb5210)\"/>    <rect x=\"395.6\" y=\"170.8\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"438.0\" y=\"179.0\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#cb5210\">-HCOOH</text>    <text x=\"438.0\" y=\"188.5\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neutral…</text>    <text x=\"438.0\" y=\"196.7\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 2.60 eV</text>  </g>\n  <g class=\"tree-edge\" data-from=\"0\" data-to=\"4\" data-protomer=\"\">    <line x1=\"158.0\" y1=\"258.5\" x2=\"254.0\" y2=\"406.5\" stroke=\"#dc2626\" stroke-width=\"1.25\" marker-end=\"url(#chem-arrow-h-dc2626)\"/>    <rect x=\"163.6\" y=\"318.8\" width=\"84.8\" height=\"27.5\" fill=\"#ffffff\"/>    <text class=\"edge-loss-lbl\" x=\"206.0\" y=\"327.0\" text-anchor=\"middle\" font-size=\"8.6\" font-weight=\"700\" fill=\"#dc2626\">-C₂H₆N₂O₃</text>    <text x=\"206.0\" y=\"336.5\" text-anchor=\"middle\" font-size=\"7.4\" font-style=\"italic\" fill=\"#555555\">flowdag_neural_…</text>    <text x=\"206.0\" y=\"344.7\" text-anchor=\"middle\" font-size=\"6.8\" fill=\"#555555\">E0 2.50 eV</text>  </g>\n  <g class=\"tree-node\" id=\"node-0\" data-node-id=\"0\" data-mz=\"176.1030\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"16.0\" y=\"200.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#dc2626\" stroke-width=\"1.35\" stroke-opacity=\"0.72\"/><line x1=\"23.9\" y1=\"242.9\" x2=\"39.8\" y2=\"253.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"25.1\" y1=\"240.9\" x2=\"41.1\" y2=\"251.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"138.7\" y1=\"256.1\" x2=\"155.5\" y2=\"247.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"137.5\" y1=\"256.0\" x2=\"136.8\" y2=\"274.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"139.9\" y1=\"256.1\" x2=\"139.2\" y2=\"275.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"138.7\" y1=\"256.1\" x2=\"122.8\" y2=\"245.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"39.7\" y1=\"270.9\" x2=\"40.5\" y2=\"252.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"106.0\" y1=\"254.7\" x2=\"90.0\" y2=\"244.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"106.0\" y1=\"254.7\" x2=\"122.8\" y2=\"245.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"122.4\" y1=\"242.1\" x2=\"123.4\" y2=\"242.2\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"122.1\" y1=\"238.3\" x2=\"124.0\" y2=\"238.4\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"121.8\" y1=\"234.5\" x2=\"124.7\" y2=\"234.7\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"121.5\" y1=\"230.7\" x2=\"125.3\" y2=\"230.9\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"121.1\" y1=\"226.9\" x2=\"125.9\" y2=\"227.1\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"57.2\" y1=\"243.2\" x2=\"73.2\" y2=\"253.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"57.2\" y1=\"243.2\" x2=\"40.5\" y2=\"252.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"73.2\" y1=\"253.4\" x2=\"90.0\" y2=\"244.6\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"19.5\" y=\"236.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"24.5\" y=\"242.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"29.4\" y=\"265.2\" width=\"20.7\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"39.7\" y=\"271.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"113.2\" y=\"221.3\" width=\"20.7\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"123.5\" y=\"227.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₂</text><rect x=\"49.9\" y=\"237.5\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"57.2\" y=\"243.7\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH</text><rect x=\"148.1\" y=\"241.5\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"155.5\" y=\"247.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">OH</text><rect x=\"133.0\" y=\"269.2\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"138.0\" y=\"275.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"90.0\" y=\"309.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#dc2626\">[M+H]+   m/z 176.1030</text>    <text x=\"90.0\" y=\"320.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₆H₁₄N₃O₃⁺</text>  </g>\n  <g class=\"tree-node\" id=\"node-1\" data-node-id=\"1\" data-mz=\"159.0764\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"248.0\" y=\"52.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#cb5210\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"305.8\" y1=\"106.4\" x2=\"289.0\" y2=\"97.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"305.8\" y1=\"106.4\" x2=\"321.5\" y2=\"96.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"338.2\" y1=\"104.6\" x2=\"354.0\" y2=\"94.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"338.2\" y1=\"104.6\" x2=\"321.5\" y2=\"96.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"288.3\" y1=\"94.1\" x2=\"289.3\" y2=\"94.1\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"287.6\" y1=\"90.4\" x2=\"289.5\" y2=\"90.3\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"286.9\" y1=\"86.7\" x2=\"289.8\" y2=\"86.5\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"286.3\" y1=\"83.0\" x2=\"290.1\" y2=\"82.8\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"285.6\" y1=\"79.2\" x2=\"290.4\" y2=\"79.0\" stroke=\"#111111\" stroke-width=\"1.15\" stroke-linecap=\"round\"/><line x1=\"256.5\" y1=\"99.6\" x2=\"273.3\" y2=\"108.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"371.3\" y1=\"101.7\" x2=\"354.5\" y2=\"93.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"370.2\" y1=\"103.9\" x2=\"353.4\" y2=\"95.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"370.2\" y1=\"103.9\" x2=\"387.0\" y2=\"112.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"371.3\" y1=\"101.7\" x2=\"388.0\" y2=\"110.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"272.1\" y1=\"108.2\" x2=\"273.1\" y2=\"127.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"274.5\" y1=\"108.1\" x2=\"275.5\" y2=\"126.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"273.3\" y1=\"108.1\" x2=\"289.0\" y2=\"97.9\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"274.7\" y=\"73.4\" width=\"26.6\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"288.0\" y=\"79.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">NH₃⁺</text><rect x=\"249.1\" y=\"93.9\" width=\"14.8\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"256.5\" y=\"100.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">HO</text><rect x=\"365.7\" y=\"97.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"370.7\" y=\"103.3\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"349.0\" y=\"88.6\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"354.0\" y=\"94.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"382.5\" y=\"105.6\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"387.5\" y=\"111.8\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"269.3\" y=\"121.1\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"274.3\" y=\"127.4\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"322.0\" y=\"161.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#cb5210\">m/z 159.0764</text>    <text x=\"322.0\" y=\"172.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₆H₁₁N₂O₃⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-2\" data-node-id=\"2\" data-mz=\"116.0706\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"248.0\" y=\"200.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#06957c\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"358.3\" y1=\"228.8\" x2=\"345.9\" y2=\"250.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"360.9\" y1=\"230.3\" x2=\"348.5\" y2=\"251.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"347.2\" y1=\"251.0\" x2=\"359.6\" y2=\"272.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"347.2\" y1=\"251.0\" x2=\"322.5\" y2=\"251.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"284.4\" y1=\"238.6\" x2=\"307.9\" y2=\"231.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"284.4\" y1=\"238.6\" x2=\"284.4\" y2=\"263.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"307.9\" y1=\"271.0\" x2=\"284.4\" y2=\"263.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"307.9\" y1=\"271.0\" x2=\"322.5\" y2=\"251.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"307.9\" y1=\"231.0\" x2=\"322.5\" y2=\"251.0\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"354.6\" y=\"223.5\" width=\"10.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"359.6\" y=\"230.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">O</text><rect x=\"293.7\" y=\"264.9\" width=\"28.4\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"307.9\" y=\"271.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH₂⁺</text><rect x=\"351.8\" y=\"266.3\" width=\"15.7\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"359.6\" y=\"272.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">OH</text>    <text class=\"node-mz-text\" x=\"322.0\" y=\"309.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#06957c\">m/z 116.0706</text>    <text x=\"322.0\" y=\"320.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₅H₁₀NO₂⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-3\" data-node-id=\"3\" data-mz=\"113.0709\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"480.0\" y=\"200.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#069485\" stroke-width=\"1.15\" stroke-opacity=\"0.52\"/><line x1=\"487.8\" y1=\"244.2\" x2=\"505.6\" y2=\"256.3\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"489.2\" y1=\"242.1\" x2=\"507.1\" y2=\"254.1\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"581.3\" y1=\"261.6\" x2=\"600.7\" y2=\"252.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"580.2\" y1=\"259.3\" x2=\"599.6\" y2=\"249.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"580.8\" y1=\"260.4\" x2=\"562.9\" y2=\"248.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"600.7\" y1=\"252.2\" x2=\"620.1\" y2=\"242.7\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"599.6\" y1=\"249.8\" x2=\"618.9\" y2=\"240.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"543.6\" y1=\"257.8\" x2=\"562.9\" y2=\"248.4\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"543.6\" y1=\"257.8\" x2=\"525.7\" y2=\"245.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"525.7\" y1=\"245.8\" x2=\"506.4\" y2=\"255.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"475.2\" y=\"237.4\" width=\"26.6\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"488.5\" y=\"243.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">H₂N⁺</text><rect x=\"575.8\" y=\"254.7\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"580.8\" y=\"260.9\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">N</text><rect x=\"595.1\" y=\"245.2\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"600.1\" y=\"251.5\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">C</text><rect x=\"614.5\" y=\"235.8\" width=\"10.0\" height=\"11.5\" fill=\"#ffffff\"/><text x=\"619.5\" y=\"242.1\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"500\" fill=\"#111111\">O</text>    <text class=\"node-mz-text\" x=\"554.0\" y=\"309.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#069485\">m/z 113.0709</text>    <text x=\"554.0\" y=\"320.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₅H₉N₂O⁺  (100%)</text>  </g>\n  <g class=\"tree-node\" id=\"node-4\" data-node-id=\"4\" data-mz=\"70.0651\" data-protomers=\"\">    <rect class=\"node-frame\" x=\"248.0\" y=\"348.0\" width=\"148.0\" height=\"130.0\" rx=\"6\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2.15\" stroke-opacity=\"0.96\"/><line x1=\"306.1\" y1=\"383.1\" x2=\"330.5\" y2=\"379.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"310.0\" y1=\"385.4\" x2=\"327.6\" y2=\"382.6\" stroke=\"#111111\" stroke-width=\"1.24\" stroke-linecap=\"round\"/><line x1=\"306.1\" y1=\"383.1\" x2=\"302.2\" y2=\"407.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"341.8\" y1=\"401.3\" x2=\"330.5\" y2=\"379.2\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"341.8\" y1=\"401.3\" x2=\"324.3\" y2=\"418.8\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><line x1=\"324.3\" y1=\"418.8\" x2=\"302.2\" y2=\"407.5\" stroke=\"#111111\" stroke-width=\"1.35\" stroke-linecap=\"round\"/><rect x=\"295.1\" y=\"377.0\" width=\"22.0\" height=\"12.2\" fill=\"#ffffff\"/><text x=\"306.1\" y=\"383.6\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"10.2\" font-weight=\"500\" fill=\"#111111\">NH⁺</text>    <text class=\"node-mz-text\" x=\"322.0\" y=\"457.0\" text-anchor=\"middle\" font-size=\"9.4\" font-weight=\"700\" fill=\"#2563eb\">KEY  m/z 70.0651</text>    <text x=\"322.0\" y=\"468.5\" text-anchor=\"middle\" font-size=\"8.5\" fill=\"#555555\">C₄H₈N⁺  (100%)</text>  </g>\n  <line x1=\"22.0\" y1=\"560.0\" x2=\"632.0\" y2=\"560.0\" stroke=\"#111111\" stroke-width=\"0.95\"/>  <line x1=\"22.0\" y1=\"506.0\" x2=\"22.0\" y2=\"560.0\" stroke=\"#111111\" stroke-width=\"0.95\"/>  <text x=\"327.0\" y=\"577.0\" text-anchor=\"middle\" font-size=\"8.0\" fill=\"#555555\">m/z</text>  <line x1=\"101.4\" y1=\"560.0\" x2=\"101.4\" y2=\"563.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"101.4\" y=\"571.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">75</text>  <line x1=\"218.7\" y1=\"560.0\" x2=\"218.7\" y2=\"563.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"218.7\" y=\"571.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">100</text>  <line x1=\"336.0\" y1=\"560.0\" x2=\"336.0\" y2=\"563.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"336.0\" y=\"571.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">125</text>  <line x1=\"453.3\" y1=\"560.0\" x2=\"453.3\" y2=\"563.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"453.3\" y=\"571.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">150</text>  <line x1=\"570.5\" y1=\"560.0\" x2=\"570.5\" y2=\"563.5\" stroke=\"#111111\" stroke-width=\"0.85\"/>  <text x=\"570.5\" y=\"571.0\" text-anchor=\"middle\" font-size=\"7.6\" fill=\"#555555\">175</text>  <g class=\"spec-peak\" data-node-id=\"0\">    <line class=\"spec-stick\" x1=\"575.7\" y1=\"560.0\" x2=\"575.7\" y2=\"543.3\" stroke=\"#dc2626\" stroke-width=\"1.5\" stroke-dasharray=\"3,2\"/>    <text class=\"spec-mz-lbl\" x=\"575.7\" y=\"540.3\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#dc2626\">176.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"1\">    <line class=\"spec-stick\" x1=\"495.8\" y1=\"560.0\" x2=\"495.8\" y2=\"550.1\" stroke=\"#cb5210\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"495.8\" y=\"547.1\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#cb5210\">159.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"2\">    <line class=\"spec-stick\" x1=\"294.1\" y1=\"560.0\" x2=\"294.1\" y2=\"554.7\" stroke=\"#06957c\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"294.1\" y=\"551.7\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#06957c\">116.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"3\">    <line class=\"spec-stick\" x1=\"280.0\" y1=\"560.0\" x2=\"280.0\" y2=\"546.1\" stroke=\"#069485\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"280.0\" y=\"543.1\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#069485\">113.1</text>  </g>\n  <g class=\"spec-peak\" data-node-id=\"4\">    <line class=\"spec-stick\" x1=\"78.3\" y1=\"560.0\" x2=\"78.3\" y2=\"516.0\" stroke=\"#2563eb\" stroke-width=\"1.5\"/>    <text class=\"spec-mz-lbl\" x=\"78.3\" y=\"513.0\" text-anchor=\"middle\" font-size=\"7.4\" fill=\"#2563eb\">70.1</text>  </g>\n  <text x=\"632.0\" y=\"592.0\" text-anchor=\"end\" font-size=\"7.6\" fill=\"#555555\" opacity=\"0.72\" class=\"quack-watermark\">© 2026 QUACK · Zamboni Lab, ETH Zurich</text>\n</svg>\n";
+
+let curDir = "lr";
+const INIT_COLOR_BY = "mz";
+const INIT_THEME = "light";
+let scale = 1.0, panX = 0.0, panY = 0.0, isDragging = false, startX = 0, startY = 0;
+
+const wrap = document.getElementById("canvas-wrap");
+const stage = document.getElementById("svg-stage");
+const details = document.getElementById("node-details");
+const btnLayout = document.getElementById("btn-layout");
+
+function applyTransform() {
+  stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+
+let activeProtomerFilter = null;
+let fragFilterMetric = "intensity";
+let fragFilterMin = 0;
+let edgeScaleOn = false;
+let edgeMetric = "intensity";
+let edgeDimMin = 0;
+let colorBy = INIT_COLOR_BY || (TREE.protomers && TREE.protomers.length > 1 ? "protomer" : "mz");
+
+const COLOR_PALS = {
+  light: {
+    prot: ["#2563eb", "#ea580c", "#0d9488", "#9333ea", "#e11d48", "#0284c7", "#ca8a04", "#16a34a"],
+    mz: [[0.0, "#2563eb"], [0.25, "#0891b2"], [0.50, "#059669"], [0.75, "#c26a04"], [1.0, "#dc2626"]],
+    intensity: [[0.0, "#64748b"], [0.25, "#0284c7"], [0.55, "#7c3aed"], [0.80, "#db2777"], [1.0, "#ea580c"]],
+  },
+  dark: {
+    prot: ["#60a5fa", "#fb923c", "#2dd4bf", "#c084fc", "#fb7185", "#38bdf8", "#facc15", "#4ade80"],
+    mz: [[0.0, "#60a5fa"], [0.25, "#22d3ee"], [0.50, "#34d399"], [0.75, "#fbbf24"], [1.0, "#f87171"]],
+    intensity: [[0.0, "#64748b"], [0.25, "#38bdf8"], [0.55, "#a78bfa"], [0.80, "#f472b6"], [1.0, "#fb923c"]],
+  },
+};
+
+function lerpHex(stops, t) {
+  const v = Math.max(0, Math.min(1, Number(t) || 0));
+  if (v <= stops[0][0]) return stops[0][1];
+  if (v >= stops[stops.length - 1][0]) return stops[stops.length - 1][1];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [t0, c0] = stops[i], [t1, c1] = stops[i + 1];
+    if (v <= t1) {
+      const f = t1 <= t0 ? 0 : (v - t0) / (t1 - t0);
+      const r0 = parseInt(c0.slice(1, 3), 16), g0 = parseInt(c0.slice(3, 5), 16), b0 = parseInt(c0.slice(5, 7), 16);
+      const r1 = parseInt(c1.slice(1, 3), 16), g1 = parseInt(c1.slice(3, 5), 16), b1 = parseInt(c1.slice(5, 7), 16);
+      const r = Math.round(r0 + (r1 - r0) * f);
+      const g = Math.round(g0 + (g1 - g0) * f);
+      const b = Math.round(b0 + (b1 - b0) * f);
+      return `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+    }
+  }
+  return stops[stops.length - 1][1];
+}
+
+const NODE_BY_ID = new Map();
+const PROTOMER_BY_ID = new Map();
+const PARENTS_OF = new Map();
+const IN_EDGES_OF = new Map();
+const CHILDREN_OF = new Map();
+const BRANCH_OF = new Map();
+let TOTAL_FRAG_COUNT = 0;
+let TREE_MIN_MZ = Infinity;
+let TREE_MAX_MZ = -Infinity;
+
+(TREE.nodes || []).forEach(nd => {
+  NODE_BY_ID.set(nd.id, nd);
+  if (!nd.is_precursor) TOTAL_FRAG_COUNT += 1;
+  if (nd.mz < TREE_MIN_MZ) TREE_MIN_MZ = nd.mz;
+  if (nd.mz > TREE_MAX_MZ) TREE_MAX_MZ = nd.mz;
+});
+if (!isFinite(TREE_MIN_MZ)) { TREE_MIN_MZ = 0; TREE_MAX_MZ = 100; }
+(TREE.protomers || []).forEach(p => {
+  PROTOMER_BY_ID.set(p.id, p);
+});
+(TREE.edges || []).forEach(e => {
+  if (!PARENTS_OF.has(e.to_id)) PARENTS_OF.set(e.to_id, []);
+  PARENTS_OF.get(e.to_id).push(e.from_id);
+  if (!IN_EDGES_OF.has(e.to_id)) IN_EDGES_OF.set(e.to_id, []);
+  IN_EDGES_OF.get(e.to_id).push(e);
+  if (!CHILDREN_OF.has(e.from_id)) CHILDREN_OF.set(e.from_id, []);
+  CHILDREN_OF.get(e.from_id).push(e.to_id);
+});
+(() => {
+  const roots = (TREE.nodes || []).filter(nd => nd.is_precursor || nd.depth === 0).map(nd => nd.id);
+  if (!roots.length && (TREE.nodes || []).length) roots.push(TREE.nodes[0].id);
+  roots.forEach(r => BRANCH_OF.set(r, 0));
+  const childEdges = new Map();
+  (TREE.edges || []).forEach(e => {
+    if (e.edge_kind === "ProtomerBranch") return;
+    if (!childEdges.has(e.from_id)) childEdges.set(e.from_id, []);
+    childEdges.get(e.from_id).push(e);
+  });
+  const q = [];
+  let nextB = 1;
+  roots.forEach(r => {
+    const out = (childEdges.get(r) || []).slice().sort((a, b) => (b.transition_score || 0) - (a.transition_score || 0) || a.to_id - b.to_id);
+    out.forEach(e => {
+      if (!BRANCH_OF.has(e.to_id)) {
+        BRANCH_OF.set(e.to_id, nextB++);
+        q.push(e.to_id);
+      }
+    });
+  });
+  while (q.length) {
+    const u = q.shift();
+    const b = BRANCH_OF.get(u) || 0;
+    const out = (childEdges.get(u) || []).slice().sort((a, b) => (b.transition_score || 0) - (a.transition_score || 0) || a.to_id - b.to_id);
+    out.forEach(e => {
+      if (!BRANCH_OF.has(e.to_id)) {
+        BRANCH_OF.set(e.to_id, b);
+        q.push(e.to_id);
+      }
+    });
+  }
+})();
+
+let cachedTreeNodes = [];
+let cachedSpecPeaks = [];
+let cachedTreeEdges = [];
+const fragValEl = document.getElementById("frag-filter-val");
+const fragCntEl = document.getElementById("frag-filter-count");
+const dimValEl = document.getElementById("edge-dim-val");
+
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function initProtomerBar() {
+  if (!TREE.protomers || TREE.protomers.length <= 1) return;
+  const anchor = document.getElementById("filter-bar") || document.querySelector("header");
+  if (!anchor || document.getElementById("protomer-bar")) return;
+  const bar = document.createElement("div");
+  bar.id = "protomer-bar";
+  bar.className = "prot-bar";
+  let html = `<span style="font-size:11px;font-weight:700;color:#475569;margin-right:4px;">Protomers:</span>`;
+  html += `<button class="prot-pill active" data-prot="all">All Protomers (${TREE.protomers.length})</button>`;
+  TREE.protomers.forEach(p => {
+    const col = p.color_hex || "#2563eb";
+    const wPct = (p.weight * 100).toFixed(0);
+    html += `<button class="prot-pill" data-prot="${p.id}" style="border-color:${col};"><span style="width:8px;height:8px;border-radius:50%;background:${col};display:inline-block;"></span>P${p.id + 1}: ${escHtml(p.label)} (${wPct}%, ${escHtml(p.energy_source || "PA/GA")})</button>`;
+  });
+  bar.innerHTML = html;
+  anchor.insertAdjacentElement("afterend", bar);
+  bar.querySelectorAll(".prot-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      bar.querySelectorAll(".prot-pill").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const val = btn.getAttribute("data-prot");
+      activeProtomerFilter = (val === "all") ? null : parseInt(val, 10);
+      applyProtomerFilter();
+    });
+  });
+}
+
+function applyProtomerFilter() {
+  if (activeProtomerFilter === null) {
+    clearHighlight();
+    return;
+  }
+  const pid = activeProtomerFilter;
+  const activeNodes = new Set([0]);
+  const activeEdges = new Set();
+  TREE.nodes.forEach(nd => {
+    if (Array.isArray(nd.protomer_ids) && nd.protomer_ids.includes(pid)) {
+      activeNodes.add(nd.id);
+    }
+  });
+  TREE.edges.forEach(e => {
+    if (e.protomer_id === pid || (activeNodes.has(e.from_id) && activeNodes.has(e.to_id))) {
+      activeEdges.add(`${e.from_id}-${e.to_id}`);
+      activeNodes.add(e.from_id);
+      activeNodes.add(e.to_id);
+    }
+  });
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    const item = cachedTreeNodes[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+    item.el.classList.toggle("highlighted-node", item.id !== 0 && activeNodes.has(item.id));
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    const item = cachedSpecPeaks[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+  }
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    const item = cachedTreeEdges[i];
+    item.el.classList.toggle("dimmed", !activeEdges.has(item.key));
+  }
+}
+
+function nodeMetricPct(nd, metric) {
+  if (!nd) return 0.0;
+  if (nd.is_precursor && nd.node_kind !== "ProtomerPrecursor") return 100.0;
+  if (metric === "confidence") {
+    if (nd.node_kind === "ProtomerPrecursor") {
+      return nd.protomer_weight != null ? Number(nd.protomer_weight) * 100.0 : Number(nd.relative_intensity || 0);
+    }
+    return Number(nd.confidence_pct || 0);
+  }
+  return Number(nd.relative_intensity || 0);
+}
+
+function applyFiltersAndEdgeStyles() {
+  const visibleNodes = new Set([0]);
+  const seeds = [];
+  (TREE.nodes || []).forEach(nd => {
+    if (nd.id === 0 || nodeMetricPct(nd, fragFilterMetric) >= fragFilterMin) {
+      visibleNodes.add(nd.id);
+      seeds.push(nd.id);
+    }
+  });
+  const upQ = [...seeds];
+  const seen = new Set(seeds);
+  while (upQ.length > 0) {
+    const curr = upQ.shift();
+    const pars = PARENTS_OF.get(curr);
+    if (!pars) continue;
+    for (let i = 0; i < pars.length; i++) {
+      const pid = pars[i];
+      visibleNodes.add(pid);
+      if (!seen.has(pid)) {
+        seen.add(pid);
+        upQ.push(pid);
+      }
+    }
+  }
+
+  let visibleFragCount = 0;
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    const item = cachedTreeNodes[i];
+    const hidden = !visibleNodes.has(item.id);
+    item.el.classList.toggle("filtered-out", hidden);
+    const nd = NODE_BY_ID.get(item.id);
+    if (!hidden && nd && !nd.is_precursor) visibleFragCount += 1;
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    const item = cachedSpecPeaks[i];
+    item.el.classList.toggle("filtered-out", !visibleNodes.has(item.id));
+  }
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    const item = cachedTreeEdges[i];
+    const hidden = !visibleNodes.has(item.fromId) || !visibleNodes.has(item.toId);
+    item.el.classList.toggle("filtered-out", hidden);
+    const prod = NODE_BY_ID.get(item.toId);
+    const pct = Math.max(0, Math.min(100, nodeMetricPct(prod, edgeMetric)));
+    const sw = edgeScaleOn ? (0.85 + 3.90 * Math.sqrt(pct / 100.0)).toFixed(2) : "1.25";
+    if (item.lastSw !== sw) {
+      item.lastSw = sw;
+      for (let j = 0; j < item.geoms.length; j++) {
+        item.geoms[j].setAttribute("stroke-width", sw);
+      }
+    }
+    item.el.classList.toggle("edge-dimmed", edgeDimMin > 0 && pct < edgeDimMin);
+  }
+
+  if (fragValEl) fragValEl.textContent = `${fragFilterMin}%`;
+  if (fragCntEl) fragCntEl.textContent = fragFilterMin > 0 ? `(${visibleFragCount}/${TOTAL_FRAG_COUNT})` : "";
+  if (dimValEl) dimValEl.textContent = `${edgeDimMin}%`;
+}
+
+function getColorHexForProtomer(pid) {
+  if (pid === null || pid === undefined || isNaN(pid)) return COLOR_PALS[INIT_THEME].prot[0];
+  const pal = COLOR_PALS[INIT_THEME].prot;
+  const prots = TREE.protomers || [];
+  const idx = prots.findIndex(p => p.id === pid);
+  if (idx >= 0) {
+    if (INIT_THEME === "light" && prots[idx].color_hex) return prots[idx].color_hex;
+    return pal[idx % pal.length];
+  }
+  return pal[Math.abs(pid) % pal.length];
+}
+
+function dominantProtomerId(pids) {
+  if (!pids || !pids.length) return null;
+  let best = pids[0], bw = -1;
+  for (const pid of pids) {
+    const p = PROTOMER_BY_ID.get(pid);
+    const w = p ? (p.weight || 0) : 0;
+    if (w > bw) { bw = w; best = pid; }
+  }
+  return best;
+}
+
+function getNodeColor(nd, mode) {
+  const pal = COLOR_PALS[INIT_THEME];
+  if (!nd) return pal.prot[0];
+  if (mode === "mz") {
+    const frac = TREE_MAX_MZ <= TREE_MIN_MZ ? 1.0 : (nd.mz - TREE_MIN_MZ) / (TREE_MAX_MZ - TREE_MIN_MZ);
+    return lerpHex(pal.mz, frac);
+  }
+  if (mode === "intensity") {
+    const pct = (nd.is_precursor && (!nd.relative_intensity || nd.relative_intensity <= 0))
+      ? 100.0
+      : Math.max(0, Math.min(100, Number(nd.relative_intensity || 0)));
+    return lerpHex(pal.intensity, pct / 100.0);
+  }
+  if (mode === "barrier") {
+    if (nd.is_precursor) return pal.prot[0];
+    const inc = (IN_EDGES_OF.get(nd.id) || [])[0];
+    const bEv = (inc && inc.barrier_ev != null) ? Number(inc.barrier_ev) : (nd.barrier_ev != null ? Number(nd.barrier_ev) : null);
+    if (bEv === null || isNaN(bEv)) return "#94a3b8";
+    return lerpHex(pal.mz, (bEv - 0.6) / 3.2);
+  }
+  if ((TREE.protomers || []).length > 1 && nd.protomer_ids && nd.protomer_ids.length) {
+    return getColorHexForProtomer(dominantProtomerId(nd.protomer_ids));
+  }
+  const bi = BRANCH_OF.has(nd.id) ? BRANCH_OF.get(nd.id) : 0;
+  return pal.prot[bi % pal.length];
+}
+
+function getEdgeColor(e, nodeColMap, mode) {
+  const pal = COLOR_PALS[INIT_THEME];
+  if (!e) return pal.prot[0];
+  if (mode === "mz" || mode === "intensity") {
+    return nodeColMap.get(e.from_id) || pal.prot[0];
+  }
+  if (mode === "barrier") {
+    if (e.barrier_ev != null && !isNaN(e.barrier_ev)) return lerpHex(pal.mz, (Number(e.barrier_ev) - 0.6) / 3.2);
+    return nodeColMap.get(e.to_id) || "#94a3b8";
+  }
+  if ((TREE.protomers || []).length > 1 && e.protomer_id !== null && e.protomer_id !== undefined) {
+    return getColorHexForProtomer(e.protomer_id);
+  }
+  if ((TREE.protomers || []).length <= 1 && (BRANCH_OF.get(e.from_id) || 0) === 0) {
+    return nodeColMap.get(e.to_id) || nodeColMap.get(e.from_id) || pal.prot[0];
+  }
+  return nodeColMap.get(e.from_id) || pal.prot[0];
+}
+
+function ensureArrowMarker(svgEl, colHex) {
+  if (!svgEl || !colHex) return "url(#chem-arrow)";
+  const clean = String(colHex).replace("#", "").toLowerCase();
+  const mid = `chem-arrow-h-${clean}`;
+  let defs = svgEl.querySelector("defs");
+  if (!defs) {
+    defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    svgEl.insertBefore(defs, svgEl.firstChild);
+  }
+  if (!defs.querySelector(`#${CSS.escape(mid)}`)) {
+    const mk = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+    mk.setAttribute("id", mid);
+    mk.setAttribute("viewBox", "0 0 10 8");
+    mk.setAttribute("refX", "8.5");
+    mk.setAttribute("refY", "4");
+    mk.setAttribute("markerWidth", "7.5");
+    mk.setAttribute("markerHeight", "6.25");
+    mk.setAttribute("markerUnits", "userSpaceOnUse");
+    mk.setAttribute("orient", "auto-start-reverse");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", "M 0 1 L 9 4 L 0 7 L 1.8 4 z");
+    p.setAttribute("fill", colHex);
+    mk.appendChild(p);
+    defs.appendChild(mk);
+  }
+  return `url(#${mid})`;
+}
+
+function updateLegendBar(mode) {
+  const bar = document.getElementById("legend-bar");
+  if (!bar) return;
+  const pal = COLOR_PALS[INIT_THEME];
+  if (mode === "mz") {
+    const grad = pal.mz.map(([t, c]) => `${c} ${(t * 100).toFixed(0)}%`).join(", ");
+    bar.innerHTML = `<span class="leg-item">m/z:</span><span>${TREE_MIN_MZ.toFixed(1)}</span><span class="leg-grad" style="background:linear-gradient(90deg, ${grad});"></span><span>${TREE_MAX_MZ.toFixed(1)} Da</span><span class="ctrl-muted">(edges colored by parent m/z)</span>`;
+    return;
+  }
+  if (mode === "intensity") {
+    const grad = pal.intensity.map(([t, c]) => `${c} ${(t * 100).toFixed(0)}%`).join(", ");
+    bar.innerHTML = `<span class="leg-item">Intensity:</span><span>0%</span><span class="leg-grad" style="background:linear-gradient(90deg, ${grad});"></span><span>100%</span><span class="ctrl-muted">(edges colored by parent intensity)</span>`;
+    return;
+  }
+  if (mode === "barrier") {
+    const grad = pal.mz.map(([t, c]) => `${c} ${(t * 100).toFixed(0)}%`).join(", ");
+    bar.innerHTML = `<span class="leg-item">Barrier E0‡:</span><span>0.6 eV</span><span class="leg-grad" style="background:linear-gradient(90deg, ${grad});"></span><span>3.8 eV</span><span class="ctrl-muted">(facile teal → high crimson)</span>`;
+    return;
+  }
+  if ((TREE.protomers || []).length > 1) {
+    let html = `<span class="leg-item">Protomers:</span>`;
+    TREE.protomers.forEach(p => {
+      const col = getColorHexForProtomer(p.id);
+      html += `<span class="leg-item"><span class="leg-swatch" style="background:${col};"></span>P${p.id + 1} (${(p.weight * 100).toFixed(0)}%)</span>`;
+    });
+    bar.innerHTML = html;
+    return;
+  }
+  const branches = [...new Set([...BRANCH_OF.values()])].sort((a, b) => a - b);
+  let html = `<span class="leg-item">Pathways:</span>`;
+  branches.slice(0, 8).forEach(b => {
+    const col = pal.prot[b % pal.prot.length];
+    const lbl = b === 0 ? "Precursor" : `Branch ${b}`;
+    html += `<span class="leg-item"><span class="leg-swatch" style="background:${col};"></span>${lbl}</span>`;
+  });
+  bar.innerHTML = html;
+}
+
+function initColorControls() {
+  const sel = document.getElementById("color-mode-sel");
+  if (!sel) return;
+  const optProt = sel.querySelector('option[value="protomer"]');
+  if (optProt) {
+    optProt.textContent = (TREE.protomers && TREE.protomers.length > 1) ? "Protomer" : "Branch";
+  }
+  sel.value = colorBy;
+}
+
+function applyColorMode() {
+  const svgEl = stage.querySelector("svg");
+  const mode = colorBy;
+  const nodeColMap = new Map();
+  (TREE.nodes || []).forEach(nd => {
+    nodeColMap.set(nd.id, getNodeColor(nd, mode));
+  });
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    const item = cachedTreeNodes[i];
+    const col = nodeColMap.get(item.id) || COLOR_PALS[INIT_THEME].prot[0];
+    const frame = item.el.querySelector(".node-frame");
+    if (frame) frame.setAttribute("stroke", col);
+    const mzTxt = item.el.querySelector(".node-mz-text");
+    if (mzTxt) mzTxt.setAttribute("fill", col);
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    const item = cachedSpecPeaks[i];
+    const col = nodeColMap.get(item.id) || COLOR_PALS[INIT_THEME].prot[0];
+    const st = item.el.querySelector(".spec-stick") || item.el.querySelector("line");
+    if (st) st.setAttribute("stroke", col);
+    const lbl = item.el.querySelector(".spec-mz-lbl") || item.el.querySelector("text");
+    if (lbl) lbl.setAttribute("fill", col);
+  }
+  const treeEdges = TREE.edges || [];
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    const item = cachedTreeEdges[i];
+    const edgeObj = treeEdges[i] || { from_id: item.fromId, to_id: item.toId, protomer_id: item.protomerId };
+    const col = getEdgeColor(edgeObj, nodeColMap, mode);
+    const mkUrl = ensureArrowMarker(svgEl, col);
+    for (let j = 0; j < item.geoms.length; j++) {
+      item.geoms[j].setAttribute("stroke", col);
+      item.geoms[j].setAttribute("marker-end", mkUrl);
+    }
+    const lossLbl = item.el.querySelector(".edge-loss-lbl");
+    if (lossLbl) lossLbl.setAttribute("fill", col);
+  }
+  updateLegendBar(mode);
+}
+
+function loadSvg(dir) {
+  curDir = dir;
+  stage.innerHTML = (dir === "td") ? SVG_TD : SVG_LR;
+  btnLayout.textContent = (dir === "td") ? "Layout: Top-Down" : "Layout: Left-Right";
+  initProtomerBar();
+  initColorControls();
+  bindSvgEvents();
+  applyFiltersAndEdgeStyles();
+  applyColorMode();
+  selectNode(0);
+  if (activeProtomerFilter !== null) applyProtomerFilter();
+  else clearHighlight();
+}
+
+function bindSvgEvents() {
+  cachedTreeNodes = [];
+  document.querySelectorAll(".tree-node").forEach(el => {
+    const id = parseInt(el.getAttribute("data-node-id"), 10);
+    cachedTreeNodes.push({ id, el });
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (!isNaN(id)) selectNode(id);
+    });
+  });
+  cachedSpecPeaks = [];
+  document.querySelectorAll(".spec-peak").forEach(el => {
+    const nid = parseInt(el.getAttribute("data-node-id"), 10);
+    cachedSpecPeaks.push({ id: nid, el });
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (isNaN(nid)) return;
+      const nd = NODE_BY_ID.get(nid);
+      if (nd && nd.isomer_group_mz != null) {
+        const siblings = TREE.nodes.filter(n => n.isomer_group_mz != null && Math.abs(n.isomer_group_mz - nd.isomer_group_mz) <= 0.01);
+        if (siblings.length > 1) {
+          selectIsobaricGroup(siblings);
+          return;
+        }
+      }
+      selectNode(nid);
+    });
+  });
+  cachedTreeEdges = [];
+  document.querySelectorAll(".tree-edge").forEach(el => {
+    const fromId = parseInt(el.getAttribute("data-from"), 10);
+    const toId = parseInt(el.getAttribute("data-to"), 10);
+    const protRaw = el.getAttribute("data-protomer");
+    const protomerId = (protRaw !== null && protRaw !== "") ? parseInt(protRaw, 10) : null;
+    cachedTreeEdges.push({
+      el,
+      fromId,
+      toId,
+      protomerId: Number.isNaN(protomerId) ? null : protomerId,
+      key: `${fromId}-${toId}`,
+      geoms: Array.from(el.querySelectorAll("line, path")),
+      lastSw: null,
+    });
+  });
+}
+
+function getAncestorsAndDescendants(targetIds) {
+  const seeds = Array.isArray(targetIds) ? targetIds : [targetIds];
+  const activeNodes = new Set(seeds);
+  const activeEdges = new Set();
+  const upQ = [...seeds];
+  const seenUp = new Set(seeds);
+  while (upQ.length > 0) {
+    const curr = upQ.shift();
+    const pars = PARENTS_OF.get(curr);
+    if (!pars) continue;
+    for (let i = 0; i < pars.length; i++) {
+      const pid = pars[i];
+      activeEdges.add(`${pid}-${curr}`);
+      activeNodes.add(pid);
+      if (!seenUp.has(pid)) {
+        seenUp.add(pid);
+        upQ.push(pid);
+      }
+    }
+  }
+  const downQ = [...seeds];
+  const seenDown = new Set(seeds);
+  while (downQ.length > 0) {
+    const u = downQ.shift();
+    const kids = CHILDREN_OF.get(u);
+    if (!kids) continue;
+    for (let i = 0; i < kids.length; i++) {
+      const vid = kids[i];
+      activeEdges.add(`${u}-${vid}`);
+      activeNodes.add(vid);
+      if (!seenDown.has(vid)) {
+        seenDown.add(vid);
+        downQ.push(vid);
+      }
+    }
+  }
+  return { activeNodes, activeEdges };
+}
+
+function renderEnergeticsCard(en) {
+  if (!en) return "";
+  const tierColors = { "ci-xtb": ["#dbeafe", "#1e40af"], "xtb": ["#dcfce7", "#166534"], "tb": ["#f1f5f9", "#334155"] };
+  const [tb, tf] = tierColors[en.scoring_stage] || tierColors.tb;
+  const regMap = { "kinetic": ["Kinetic TS", "#fef3c7", "#92400e"], "thermodynamic": ["Thermodynamic", "#e0f2fe", "#075985"], "curtin-hammett": ["Curtin–Hammett", "#ede9fe", "#5b21b6"], "stage0-tb": ["Stage-0 TB", "#f1f5f9", "#475569"] };
+  const reg = en.control_regime && regMap[en.control_regime];
+  let rows = "";
+  if (en.g_ts_ev != null) rows += `<div><b>G<sub>TS</sub>‡:</b> ${Number(en.g_ts_ev).toFixed(2)} eV</div>`;
+  if (en.delta_g_prod_ev != null) rows += `<div><b>ΔG<sub>prod</sub>:</b> ${Number(en.delta_g_prod_ev).toFixed(2)} eV</div>`;
+  if (en.barrier_e0_ev != null) rows += `<div><b>E<sub>0</sub>‡:</b> ${Number(en.barrier_e0_ev).toFixed(2)} eV</div>`;
+  if (en.mrrho_corr_ev != null) rows += `<div><b>ΔG<sub>mRRHO</sub>:</b> ${Number(en.mrrho_corr_ev).toFixed(3)} eV</div>`;
+  if (en.protomer_rel_ev != null) rows += `<div><b>ΔE<sub>prot</sub>:</b> ${Number(en.protomer_rel_ev).toFixed(2)} eV</div>`;
+  if (en.kinetic_pop != null) rows += `<div><b>ME Pop:</b> ${(Number(en.kinetic_pop)*100).toFixed(1)}%</div>`;
+  if (en.pred_ccs_n2_a2 != null) {
+    const expTxt = TREE.exp_ccs_a2 != null ? ` (exp ${Number(TREE.exp_ccs_a2).toFixed(1)})` : "";
+    rows += `<div><b>CCS N<sub>2</sub>:</b> ${Number(en.pred_ccs_n2_a2).toFixed(1)} Å²${expTxt}</div>`;
+  }
+  if (!rows && !en.cross_peak_corroborated) return "";
+  return `<div style="margin:6px 0;padding:6px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;font-size:10.5px;">
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;align-items:center;">
+      <span style="background:${tb};color:${tf};padding:1px 6px;border-radius:4px;font-weight:700;text-transform:uppercase;font-size:9.5px;">${escHtml(en.scoring_stage || "tb")}</span>
+      ${reg ? `<span style="background:${reg[1]};color:${reg[2]};padding:1px 6px;border-radius:4px;font-weight:700;font-size:9.5px;">${reg[0]}</span>` : ""}
+      ${en.cross_peak_corroborated ? `<span style="background:#dcfce7;color:#166534;padding:1px 6px;border-radius:4px;font-weight:700;font-size:9.5px;">✓ Cascade</span>` : ""}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;color:#334155;">${rows}</div>
+    ${(en.neutral_smiles && en.neutral_smiles.length) ? `<div style="margin-top:3px;color:#64748b;"><b>Neutral(s):</b> <span style="font-family:monospace;">${escHtml(en.neutral_smiles.join(" + "))}</span></div>` : ""}
+  </div>`;
+}
+
+function selectIsobaricGroup(siblings) {
+  const ids = siblings.map(n => n.id);
+  const idSet = new Set(ids);
+  const { activeNodes, activeEdges } = getAncestorsAndDescendants(ids);
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    const item = cachedTreeNodes[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+    item.el.classList.toggle("highlighted-node", idSet.has(item.id));
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    const item = cachedSpecPeaks[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+  }
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    const item = cachedTreeEdges[i];
+    item.el.classList.toggle("dimmed", !activeEdges.has(item.key));
+  }
+  const gmz = siblings[0].isomer_group_mz ?? siblings[0].mz;
+  let html = `<div class="insp-title">Co-Isobaric Cluster: m/z ${gmz.toFixed(4)} (${siblings.length} structures)</div>`;
+  html += `<div style="font-size:11px;color:#475569;margin-bottom:6px;">Click an individual isomer card below or in the tree to focus its exact bond pathway.</div>`;
+  html += `<table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:8px;"><thead><tr style="border-bottom:1px solid #cbd5e1;text-align:left;"><th>#</th><th>ΔG</th><th>G<sub>TS</sub>‡</th><th>Tier</th><th>Conf</th></tr></thead><tbody>`;
+  siblings.forEach(s => {
+    const en = s.energetics || {};
+    html += `<tr style="border-bottom:1px solid #f1f5f9;cursor:pointer;" onclick="selectNode(${s.id})"><td><b>#${s.isomer_index||1}</b></td><td>${en.delta_g_prod_ev!=null?Number(en.delta_g_prod_ev).toFixed(2):"—"}</td><td>${en.g_ts_ev!=null?Number(en.g_ts_ev).toFixed(2):"—"}</td><td>${escHtml(en.scoring_stage||"—")}</td><td>${s.confidence_pct.toFixed(0)}%</td></tr>`;
+  });
+  html += `</tbody></table>`;
+  siblings.forEach(s => {
+    const svg = CAND_SVGS[s.smiles] || "";
+    const pText = (s.protomer_ids || []).map(pid => {
+      const pm = PROTOMER_BY_ID.get(pid);
+      return pm ? `P${pm.id + 1}: ${pm.label}` : `P${pid + 1}`;
+    }).join(", ");
+    const pBadge = pText ? `<span style="font-size:10px;color:#2563eb;font-weight:700;">[${escHtml(pText)}]</span>` : "";
+    const rBadge = s.rearrangement_type ? `<span class="rearr-badge">${escHtml(s.rearrangement_type)}</span>` : "";
+    html += `<div class="cand-item rank1" style="cursor:pointer;" onclick="selectNode(${s.id})">
+      <div class="cand-hdr"><span>Isomer #${s.isomer_index || 1} (${escHtml(s.formula)}) ${pBadge} ${rBadge}</span><span>${s.confidence_pct.toFixed(1)}%</span></div>
+      ${renderEnergeticsCard(s.energetics)}
+      <div class="mol-preview">${svg}</div>
+      <div class="cand-smi">${escHtml(s.smiles)}</div>
+    </div>`;
+  });
+  details.innerHTML = html;
+}
+
+function clearHighlight() {
+  activeProtomerFilter = null;
+  const bar = document.getElementById("protomer-bar");
+  if (bar) {
+    bar.querySelectorAll(".prot-pill").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-prot") === "all");
+    });
+  }
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    cachedTreeNodes[i].el.classList.remove("dimmed", "highlighted-node");
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    cachedSpecPeaks[i].el.classList.remove("dimmed", "highlighted-node");
+  }
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    cachedTreeEdges[i].el.classList.remove("dimmed", "highlighted-node");
+  }
+}
+
+function selectNode(nid) {
+  const nd = NODE_BY_ID.get(nid);
+  if (!nd) return;
+  const { activeNodes, activeEdges } = getAncestorsAndDescendants(nid);
+
+  for (let i = 0; i < cachedTreeNodes.length; i++) {
+    const item = cachedTreeNodes[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+    item.el.classList.toggle("highlighted-node", item.id === nid);
+  }
+  for (let i = 0; i < cachedSpecPeaks.length; i++) {
+    const item = cachedSpecPeaks[i];
+    item.el.classList.toggle("dimmed", !activeNodes.has(item.id));
+  }
+  for (let i = 0; i < cachedTreeEdges.length; i++) {
+    const item = cachedTreeEdges[i];
+    item.el.classList.toggle("dimmed", !activeEdges.has(item.key));
+  }
+
+  const incomingEdges = IN_EDGES_OF.get(nid) || [];
+  const nodeProtText = (nd.protomer_ids || []).map(pid => {
+    const pm = PROTOMER_BY_ID.get(pid);
+    return pm ? `P${pm.id + 1}: ${pm.label}` : `P${pid + 1}`;
+  }).join(", ") || (nd.candidates && nd.candidates[0] && nd.candidates[0].protomer_label) || "";
+  const titleText = nd.node_kind === "ProtomerPrecursor"
+    ? `Protomer: ${nodeProtText || nd.label} (m/z ${nd.mz.toFixed(4)})`
+    : (nd.is_precursor ? nd.label : `Fragment m/z ${nd.mz.toFixed(4)}`);
+  let html = `<div class="insp-title">${escHtml(titleText)}</div>`;
+  html += `<div style="font-size:11.5px; color:#333333; margin-bottom:6px;">
+    <b>Formula:</b> ${escHtml(nd.formula)} &nbsp;|&nbsp; <b>Cascade Level:</b> MS<sup>${nd.depth + 1}</sup>
+  </div>`;
+  if (nodeProtText || nd.rearrangement_type) {
+    html += `<div style="margin-bottom:6px;font-size:11px;">`;
+    if (nodeProtText) {
+      html += `<b>Protomer Provenance:</b> <span style="color:#2563eb;font-weight:700;">${escHtml(nodeProtText)}</span> `;
+    }
+    if (nd.rearrangement_type) {
+      html += `<span class="rearr-badge">${escHtml(nd.rearrangement_type)}</span>`;
+    }
+    html += `</div>`;
+  }
+  if (nd.isomer_group_mz != null) {
+    const siblings = TREE.nodes.filter(n => n.isomer_group_mz != null && Math.abs(n.isomer_group_mz - nd.isomer_group_mz) <= 0.01);
+    if (siblings.length > 1) {
+      html += `<div style="margin-bottom:8px;font-size:11px;"><b>Co-isobaric siblings (${siblings.length}):</b><br/>`;
+      siblings.forEach(s => {
+        const sProt = (s.protomer_ids || []).map(pid => `P${pid + 1}`).join("+");
+        const tag = s.id === nid ? `<b>#${s.isomer_index || 1} (selected)</b>` : `#${s.isomer_index || 1} ${escHtml(sProt)}`;
+        html += `<span class="isomer-chip" onclick="selectNode(${s.id})">${tag}</span>`;
+      });
+      html += `</div>`;
+    }
+  }
+  if (incomingEdges.length > 0) {
+    html += `<div style="border-top:1px solid #e5e7eb; border-bottom:1px solid #e5e7eb; padding:6px 0; font-size:11.5px; margin-bottom:8px;">`;
+    incomingEdges.forEach(ie => {
+      const parentNode = NODE_BY_ID.get(ie.from_id);
+      const pTag = ie.protomer_id != null ? `<span style="color:#2563eb;">[P${ie.protomer_id + 1}]</span> ` : "";
+      html += `<div style="margin-bottom:4px;">
+        <div>${pTag}<b>Parent Ion:</b> m/z ${parentNode ? parentNode.mz.toFixed(4) : ""} &rarr; <b>${escHtml(ie.neutral_loss_formula)}</b> (&Delta; = ${ie.delta_mz.toFixed(4)} Da)</div>
+        <div style="color:#444444; margin-top:1px;"><b>Mechanism:</b> ${escHtml(ie.mechanism_class)}${ie.barrier_ev != null ? ` &nbsp;&middot;&nbsp; <b>E<sub>0</sub>‡:</b> ${Number(ie.barrier_ev).toFixed(2)} eV` : ""}${ie.delta_s_kb != null ? ` &nbsp;&middot;&nbsp; <b>ΔS‡/R:</b> ${Number(ie.delta_s_kb).toFixed(2)}` : ""}</div>
+      </div>`;
+      const caKey = `${ie.from_id}->${ie.to_id}`;
+      if (typeof EDGE_ARROW_SVGS === "object" && EDGE_ARROW_SVGS && EDGE_ARROW_SVGS[caKey]) {
+        html += `<details style="margin:4px 0 6px;border:1px solid #e2e8f0;border-radius:6px;padding:4px 6px;background:#f8fafc;" open><summary style="font-size:10.5px;font-weight:700;cursor:pointer;color:#0f172a;">2D Electron-Pushing Mechanism</summary><div style="margin-top:4px;display:flex;justify-content:center;">${EDGE_ARROW_SVGS[caKey]}</div></details>`;
+      }
+    });
+    html += `</div>`;
+  }
+
+  if (nd.node_kind === "ProtomerPrecursor") {
+    const svg = CAND_SVGS[nd.smiles] || "";
+    html += `<div class="cand-item rank1">
+      <div class="cand-hdr"><span>Protomer Precursor (${escHtml(nd.protomer_label || nd.label)})</span><span>w = ${nd.relative_intensity.toFixed(1)}%</span></div>
+      <div class="mol-preview">${svg}</div>
+      <div class="cand-smi">${escHtml(nd.smiles)}</div>
+    </div>`;
+  } else if (nd.is_precursor) {
+    const svg = CAND_SVGS[nd.smiles] || "";
+    html += `<div class="cand-item rank1">
+      <div class="cand-hdr"><span>Precursor Structure</span><span>100.0%</span></div>
+      <div class="mol-preview">${svg}</div>
+      <div class="cand-smi">${escHtml(nd.smiles)}</div>
+    </div>`;
+    if (TREE.domain_badge) {
+      const db = TREE.domain_badge;
+      html += `<div style="margin-top:8px;padding:6px 8px;border-radius:6px;background:#f8fafc;border:1px solid #e2e8f0;font-size:11px;"><b>Applicability Domain:</b> ${escHtml(db.summary)}${db.unseen_motif_count > 0 ? " (novel bonds highlighted amber)" : ""}</div>`;
+    }
+    if (TREE.protomers && TREE.protomers.length > 0) {
+      html += `<div style="font-size:11px;font-weight:700;margin-top:8px;">Populated Protomers (${TREE.protomers.length}):</div>`;
+      TREE.protomers.forEach(p => {
+        const col = p.color_hex || "#2563eb";
+        html += `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid #f1f5f9;">
+          <span style="color:${col};font-weight:700;">P${p.id + 1}: ${escHtml(p.label)}</span> — ${(p.weight * 100).toFixed(1)}% (&Delta;E=${p.delta_e_ev.toFixed(2)} eV, ${escHtml(p.energy_source || "PA/GA")})
+        </div>`;
+      });
+    }
+  } else {
+    nd.candidates.forEach(c => {
+      const svg = CAND_SVGS[c.smiles] || "";
+      const cProt = c.protomer_label ? `<span style="color:#2563eb;font-size:10px;">[${escHtml(c.protomer_label)}]</span> ` : "";
+      const cRearr = c.rearrangement_type ? `<span class="rearr-badge">${escHtml(c.rearrangement_type)}</span>` : "";
+      html += `<div class="cand-item ${c.rank === 1 ? 'rank1' : ''}">
+        <div class="cand-hdr">
+          <span>Rank #${c.rank} (${escHtml(c.formula)}) ${cProt}${cRearr}</span>
+          <span>conf = ${c.confidence_pct.toFixed(1)}%</span>
+        </div>
+        <div style="font-size:10.5px; color:#555555;">exact m/z = ${c.exact_mz.toFixed(5)} (${c.error_mda >= 0 ? '+' : ''}${c.error_mda.toFixed(2)} mDa, ${c.error_ppm >= 0 ? '+' : ''}${c.error_ppm.toFixed(1)} ppm)</div>
+        ${renderEnergeticsCard(c.energetics)}
+        <div class="mol-preview">${svg}</div>
+        <div class="cand-smi">${escHtml(c.smiles)}</div>
+        <div class="cand-comm"><b>${escHtml(c.mechanism_class)}:</b> ${escHtml(c.comment)}</div>
+      </div>`;
+    });
+  }
+  details.innerHTML = html;
+}
+
+wrap.addEventListener("mousedown", (e) => {
+  isDragging = true;
+  startX = e.clientX - panX;
+  startY = e.clientY - panY;
+  wrap.classList.add("dragging");
+});
+window.addEventListener("mousemove", (e) => {
+  if (!isDragging) return;
+  panX = e.clientX - startX;
+  panY = e.clientY - startY;
+  applyTransform();
+});
+window.addEventListener("mouseup", () => {
+  isDragging = false;
+  wrap.classList.remove("dragging");
+});
+wrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  scale = Math.min(Math.max(scale * factor, 0.25), 4.0);
+  applyTransform();
+}, { passive: false });
+
+btnLayout.addEventListener("click", () => {
+  loadSvg(curDir === "td" ? "lr" : "td");
+});
+document.getElementById("btn-reset").addEventListener("click", () => {
+  scale = 1.0; panX = 0.0; panY = 0.0; applyTransform();
+});
+document.getElementById("btn-clear").addEventListener("click", clearHighlight);
+document.getElementById("btn-dl-svg").addEventListener("click", () => {
+  const svgEl = stage.querySelector("svg");
+  let svgText;
+  if (svgEl) {
+    const clone = svgEl.cloneNode(true);
+    clone.querySelectorAll(".filtered-out").forEach(el => el.remove());
+    clone.querySelectorAll(".edge-dimmed").forEach(el => {
+      el.setAttribute("opacity", "0.18");
+    });
+    clone.querySelectorAll(".dimmed, .highlighted-node").forEach(el => {
+      el.classList.remove("dimmed", "highlighted-node");
+    });
+    svgText = new XMLSerializer().serializeToString(clone);
+  } else {
+    svgText = curDir === "td" ? SVG_TD : SVG_LR;
+  }
+  const blob = new Blob([svgText], { type: "image/svg+xml" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fragmentation_tree.svg";
+  a.click();
+});
+document.getElementById("frag-filter-metric").addEventListener("change", e => {
+  fragFilterMetric = e.target.value || "intensity";
+  applyFiltersAndEdgeStyles();
+});
+document.getElementById("frag-filter-slider").addEventListener("input", e => {
+  fragFilterMin = Number(e.target.value || 0);
+  applyFiltersAndEdgeStyles();
+});
+document.getElementById("edge-scale-chk").addEventListener("change", e => {
+  edgeScaleOn = Boolean(e.target.checked);
+  applyFiltersAndEdgeStyles();
+});
+document.getElementById("edge-metric").addEventListener("change", e => {
+  edgeMetric = e.target.value || "intensity";
+  applyFiltersAndEdgeStyles();
+});
+document.getElementById("edge-dim-slider").addEventListener("input", e => {
+  edgeDimMin = Number(e.target.value || 0);
+  applyFiltersAndEdgeStyles();
+});
+document.getElementById("color-mode-sel").addEventListener("change", e => {
+  colorBy = e.target.value || "mz";
+  applyColorMode();
+});
+document.getElementById("btn-dl-json").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(TREE, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fragmentation_tree.json";
+  a.click();
+});
+
+loadSvg(curDir);
+(function(){
+  if (window.QuackExpOverlay) return;
+  const st = { peaks: [], label: '', tolMode: '15ppm', opts: null, modal: null, dropEl: null, badgeEl: null, btnEl: null };
+  function parsePeaksText(text) {
+    const out = [];
+    const lines = String(text || '').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#') || /^(BEGIN|END|TITLE|NAME|PEPMASS|CHARGE|NUM|COMMENT|IONMODE|MW|FORMULA|INCHI|SMILES|PRECURSOR|RETENTION|SCANS)/i.test(line)) continue;
+      if (line.includes(':')) {
+        for (const tok of line.split(/[,;\s]+/)) {
+          const p = tok.split(':');
+          if (p.length >= 2) {
+            const mz = parseFloat(p[0]), inten = parseFloat(p[1]);
+            if (Number.isFinite(mz) && mz > 0 && Number.isFinite(inten) && inten >= 0) out.push([mz, inten]);
+          }
+        }
+        continue;
+      }
+      const cols = line.split(/[\s,;]+/).filter(Boolean);
+      if (cols.length >= 2) {
+        const mz = parseFloat(cols[0]), inten = parseFloat(cols[1]);
+        if (Number.isFinite(mz) && mz > 0 && Number.isFinite(inten) && inten >= 0) out.push([mz, inten]);
+      }
+    }
+    if (!out.length) return [];
+    const maxI = Math.max(...out.map(p => p[1]), 1e-12);
+    return out.map(([m, v]) => [m, (v / maxI) * 100]).sort((a, b) => a[0] - b[0]);
+  }
+  function tolWindow(mz, mode) {
+    if (mode === '5ppm') return Math.max(0.002, mz * 5e-6);
+    if (mode === '0.02da') return 0.02;
+    return Math.max(0.005, mz * 15e-6);
+  }
+  function score(predPeaks, expPeaks, mode) {
+    if (!expPeaks || !expPeaks.length) return null;
+    const pred = (predPeaks || []).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] > 0);
+    const maxP = Math.max(...pred.map(p => p[1]), 1e-12);
+    const pn = pred.map(([m, v]) => [m, (v / maxP) * 100]);
+    let dot = 0, np = 0, ne = 0, matched = 0, expTot = 0, expHit = 0;
+    const ppms = []; const matchedMzs = [];
+    for (const [, v] of pn) np += v * v;
+    for (const [em, ev] of expPeaks) {
+      ne += ev * ev; expTot += ev;
+      const w = tolWindow(em, mode);
+      let best = null, bestD = Infinity;
+      for (const [pm, pv] of pn) {
+        const d = Math.abs(pm - em);
+        if (d <= w && d < bestD) { bestD = d; best = [pm, pv]; }
+      }
+      if (best) {
+        dot += ev * best[1]; matched++; expHit += ev;
+        ppms.push(Math.abs((best[0] - em) / em * 1e6));
+        matchedMzs.push(best[0]);
+      }
+    }
+    const cos = (np > 0 && ne > 0) ? dot / Math.sqrt(np * ne) : 0;
+    ppms.sort((a, b) => a - b);
+    const medPpm = ppms.length ? ppms[Math.floor(ppms.length / 2)] : null;
+    return { cosine: cos, matched, total: expPeaks.length, explainedPct: expTot > 0 ? (expHit / expTot) * 100 : 0, medPpm, matchedMzs };
+  }
+  function renderBadge() {
+    if (!st.badgeEl || !st.opts) return;
+    if (!st.peaks.length) { st.badgeEl.innerHTML = ''; return; }
+    const sc = score(st.opts.getPredictedPeaks ? st.opts.getPredictedPeaks() : [], st.peaks, st.tolMode);
+    if (!sc) return;
+    const ppmTxt = sc.medPpm !== null ? ` · |Δ| ${sc.medPpm.toFixed(1)} ppm` : '';
+    const lblTxt = st.label ? `${st.label}: ` : 'Exp: ';
+    st.badgeEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid #dc2626;color:#dc2626;background:rgba(220,38,38,0.08);font-size:10.5px;font-weight:700;white-space:nowrap;">${lblTxt}Cos ${sc.cosine.toFixed(3)} · ${sc.matched}/${sc.total} (${sc.explainedPct.toFixed(0)}%)${ppmTxt} <button type="button" id="qx-clear-exp" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;padding:0 2px;" title="Clear experimental overlay">×</button></span>`;
+    const clr = st.badgeEl.querySelector('#qx-clear-exp');
+    if (clr) clr.onclick = () => api.clear();
+  }
+  function notify() {
+    renderBadge();
+    if (st.opts && typeof st.opts.onChange === 'function') {
+      const sc = st.peaks.length ? score(st.opts.getPredictedPeaks ? st.opts.getPredictedPeaks() : [], st.peaks, st.tolMode) : null;
+      st.opts.onChange(st.peaks, sc, st.tolMode);
+    }
+  }
+  function openModal() {
+    if (!st.modal) {
+      const m = document.createElement('div');
+      m.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+      m.innerHTML = `<div style="background:#fff;color:#0f172a;border-radius:10px;max-width:480px;width:100%;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,0.35);font-family:Inter,sans-serif;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Overlay Experimental MS/MS Peaks</strong><button type="button" id="qx-close" style="border:none;background:transparent;font-size:18px;cursor:pointer;">×</button></div>
+        <div style="font-size:11.5px;color:#475569;margin-bottom:8px;">Drop any <code>.mgf</code>, <code>.msp</code>, <code>.tsv</code>, or <code>.csv</code> file onto the page, choose a file, or paste <code>mz intensity</code> / <code>mz:int</code> lines below.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+          <input id="qx-file" type="file" accept=".mgf,.msp,.tsv,.csv,.txt" style="font-size:11.5px;flex:1;"/>
+          <select id="qx-tol" style="padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:11.5px;">
+            <option value="5ppm">±5 ppm</option><option value="15ppm" selected>±15 ppm</option><option value="0.02da">±0.02 Da</option>
+          </select>
+        </div>
+        <textarea id="qx-text" rows="6" placeholder="77.0381 97.9&#10;105.0333 100.0" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11.5px;padding:8px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+          <button type="button" id="qx-clear-btn" style="padding:5px 12px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;">Clear</button>
+          <button type="button" id="qx-apply" style="padding:5px 14px;border:none;background:#dc2626;color:#fff;border-radius:6px;cursor:pointer;font-size:12px;font-weight:700;">Overlay</button>
+        </div></div>`;
+      document.body.appendChild(m);
+      m.querySelector('#qx-close').onclick = () => { m.style.display = 'none'; };
+      m.querySelector('#qx-clear-btn').onclick = () => { api.clear(); m.style.display = 'none'; };
+      m.querySelector('#qx-tol').onchange = e => { st.tolMode = e.target.value; notify(); };
+      m.querySelector('#qx-file').onchange = e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        f.text().then(txt => { m.querySelector('#qx-text').value = txt; api.setPeaks(parsePeaksText(txt), f.name); m.style.display = 'none'; });
+      };
+      m.querySelector('#qx-apply').onclick = () => {
+        const txt = m.querySelector('#qx-text').value;
+        api.setPeaks(parsePeaksText(txt), 'Pasted');
+        m.style.display = 'none';
+      };
+      st.modal = m;
+    } else {
+      st.modal.style.display = 'flex';
+    }
+  }
+  const api = {
+    init(opts) {
+      st.opts = opts || {};
+      if (opts.buttonMount) {
+        const el = typeof opts.buttonMount === 'string' ? document.querySelector(opts.buttonMount) : opts.buttonMount;
+        if (el) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Overlay Exp';
+          btn.title = 'Drag-and-drop or paste an experimental MS/MS scan (.mgf/.msp/.tsv/.csv)';
+          btn.style.cssText = 'border:1px solid #cbd5e1;background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;cursor:pointer;';
+          btn.onclick = openModal;
+          el.appendChild(btn);
+          st.btnEl = btn;
+        }
+      }
+      if (opts.badgeMount) {
+        st.badgeEl = typeof opts.badgeMount === 'string' ? document.querySelector(opts.badgeMount) : opts.badgeMount;
+      } else if (opts.buttonMount) {
+        const el = typeof opts.buttonMount === 'string' ? document.querySelector(opts.buttonMount) : opts.buttonMount;
+        if (el) { const sp = document.createElement('span'); el.appendChild(sp); st.badgeEl = sp; }
+      }
+      if (!st.dropEl) {
+        const d = document.createElement('div');
+        d.style.cssText = 'position:fixed;inset:0;background:rgba(220,38,38,0.12);border:3px dashed #dc2626;display:none;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#dc2626;z-index:99998;pointer-events:none;';
+        d.textContent = 'Drop experimental MS/MS file (.mgf / .msp / .tsv / .csv)';
+        document.body.appendChild(d);
+        st.dropEl = d;
+        window.addEventListener('dragover', e => { e.preventDefault(); d.style.display = 'flex'; });
+        window.addEventListener('dragleave', e => { if (e.target === document.documentElement || e.target === document.body) d.style.display = 'none'; });
+        window.addEventListener('drop', e => {
+          e.preventDefault(); d.style.display = 'none';
+          const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (f) f.text().then(txt => api.setPeaks(parsePeaksText(txt), f.name));
+        });
+        window.addEventListener('message', ev => {
+          const msg = ev && ev.data;
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'quack-exp-peaks') {
+            if (Array.isArray(msg.peaks)) api.setPeaks(msg.peaks, msg.label || 'Studio', msg.tolMode || st.tolMode, true);
+            else api.clear(true);
+          }
+        });
+      }
+      return api;
+    },
+    parsePeaksText,
+    score,
+    getPeaks() { return st.peaks; },
+    getTolMode() { return st.tolMode; },
+    setTolMode(mode) { st.tolMode = mode || '15ppm'; notify(); },
+    setPeaks(peaks, label, tolMode, silent) {
+      st.peaks = Array.isArray(peaks) ? peaks : [];
+      st.label = label || '';
+      if (tolMode) st.tolMode = tolMode;
+      notify();
+      if (!silent && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'quack-exp-peaks', peaks: st.peaks, label: st.label, tolMode: st.tolMode }, '*'); } catch (_) {}
+      }
+    },
+    clear(silent) { api.setPeaks([], '', st.tolMode, silent); },
+    refreshBadge() { renderBadge(); },
+  };
+  window.QuackExpOverlay = api;
+})();
+
+(function(){
+  const tp = TREE.teleport;
+  const ig = document.getElementById("tree-tp-inst");
+  const sg = document.getElementById("tree-tp-solv");
+  if (tp && Array.isArray(tp.instruments) && tp.instruments.length && ig) {
+    let curInst = tp.default_instrument || tp.instruments[0].key;
+    let curSolv = tp.default_solvent || "gas";
+    const mkBtn = (txt, active, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "prot-pill" + (active ? " active" : "");
+      b.style.padding = "2px 8px";
+      b.style.fontSize = "10.5px";
+      b.textContent = txt;
+      b.onclick = onClick;
+      return b;
+    };
+    function applyInst(key, silent) {
+      const snap = tp.instruments.find(x => x.key === key) || tp.instruments[0];
+      if (!snap) return;
+      curInst = snap.key;
+      ig.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.inst === curInst));
+      const bar = document.getElementById("legend-bar");
+      if (bar) {
+        let chip = document.getElementById("tree-tp-telemetry");
+        if (!chip) { chip = document.createElement("span"); chip.id = "tree-tp-telemetry"; chip.style.cssText = "font-size:10.5px;font-weight:700;color:#0f766e;margin-left:auto;"; bar.appendChild(chip); }
+        chip.textContent = `${snap.label} · ⟨E*⟩ ${snap.mean_e_star_ev.toFixed(2)} eV · T_vib ${Math.round(snap.t_vib_k)} K · Prec ${(snap.prec_survival * 100).toFixed(0)}%`;
+      }
+      if (!silent && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "quack-teleport", instrument: curInst, solvent: curSolv }, "*"); } catch (_) {}
+      }
+    }
+    function applySolv(key, silent) {
+      const snap = tp.solvents.find(x => x.key === key) || tp.solvents[0];
+      if (!snap) return;
+      curSolv = snap.key;
+      sg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.solv === curSolv));
+      if (!silent && window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: "quack-teleport", instrument: curInst, solvent: curSolv }, "*"); } catch (_) {}
+      }
+    }
+    tp.instruments.forEach(x => { const b = mkBtn(x.label, x.key === curInst, () => applyInst(x.key)); b.dataset.inst = x.key; ig.appendChild(b); });
+    (tp.solvents || []).forEach(x => { const b = mkBtn(x.label, x.key === curSolv, () => applySolv(x.key)); b.dataset.solv = x.key; sg.appendChild(b); });
+    window.addEventListener("message", ev => {
+      const m = ev && ev.data;
+      if (m && m.type === "quack-teleport") {
+        if (m.instrument) applyInst(m.instrument, true);
+        if (m.solvent) applySolv(m.solvent, true);
+      }
+    });
+  }
+  function renderTreeExpMirror(expPeaks, sc) {
+    const svg = document.querySelector("#svg-stage svg");
+    if (!svg) return;
+    svg.querySelectorAll(".quack-exp-mirror").forEach(el => el.remove());
+    if (!expPeaks || !expPeaks.length) return;
+    const specTicks = [...svg.querySelectorAll(".spec-peak")];
+    if (!specTicks.length) return;
+    const axisY = Math.max(...specTicks.map(g => {
+      const ln = g.querySelector("line");
+      return ln ? Math.max(parseFloat(ln.getAttribute("y1") || "0"), parseFloat(ln.getAttribute("y2") || "0")) : 0;
+    }));
+    const xs = specTicks.map(g => { const ln = g.querySelector("line"); return [parseFloat(g.getAttribute("data-mz") || "0"), ln ? parseFloat(ln.getAttribute("x1") || "0") : 0]; }).filter(p => p[0] > 0 && p[1] > 0).sort((a, b) => a[0] - b[0]);
+    if (xs.length < 2) return;
+    const m0 = xs[0][0], x0 = xs[0][1], m1 = xs[xs.length - 1][0], x1 = xs[xs.length - 1][1];
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "quack-exp-mirror");
+    expPeaks.forEach(([em, ev]) => {
+      const x = x0 + ((em - m0) / Math.max(1e-6, m1 - m0)) * (x1 - x0);
+      if (x < x0 - 15 || x > x1 + 15) return;
+      const h = (ev / 100) * 34;
+      const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ln.setAttribute("x1", x.toFixed(1)); ln.setAttribute("x2", x.toFixed(1));
+      ln.setAttribute("y1", axisY.toFixed(1)); ln.setAttribute("y2", (axisY + h).toFixed(1));
+      ln.setAttribute("stroke", "#dc2626"); ln.setAttribute("stroke-width", "1.6"); ln.setAttribute("opacity", "0.85");
+      g.appendChild(ln);
+    });
+    svg.appendChild(g);
+    const hitSet = new Set((sc && sc.matchedMzs || []).map(v => v.toFixed(2)));
+    svg.querySelectorAll(".tree-node").forEach(nd => {
+      const mz = parseFloat(nd.getAttribute("data-mz") || "0");
+      nd.style.outline = hitSet.has(mz.toFixed(2)) ? "2px solid #10b981" : "";
+    });
+  }
+  if (window.QuackExpOverlay) {
+    window.QuackExpOverlay.init({
+      buttonMount: "#tree-exp-mount",
+      getPredictedPeaks: () => TREE.nodes.map(n => [n.mz, n.relative_intensity || 0]),
+      onChange: renderTreeExpMirror,
+    });
+  }
+})();
+</script>
+</body>
+</html>

@@ -188,6 +188,8 @@ Explore interactive HTML5 maps (zoomable trees, spectrum-first views, protomer/i
 
 ![Citrulline CID Fragmentation Tree](assets/maps/map_fragmentation_tree.png)
 
+Interactive HTML5 example: [`assets/maps/map_fragmentation_tree.html`](assets/maps/map_fragmentation_tree.html)
+
 ### 2. Potential Energy Surface Landscape (`depict energy`)
 
 ```powershell
@@ -196,6 +198,8 @@ Explore interactive HTML5 maps (zoomable trees, spectrum-first views, protomer/i
 
 ![Aspirin CID Potential Energy Surface](assets/maps/map_energy_landscape.png)
 
+Interactive HTML5 example: [`assets/maps/map_energy_landscape.html`](assets/maps/map_energy_landscape.html)
+
 ### 3. Coordinated CCS × MS² Heatmap & Mobilogram (`depict ccs`)
 
 ```powershell
@@ -203,6 +207,8 @@ Explore interactive HTML5 maps (zoomable trees, spectrum-first views, protomer/i
 ```
 
 ![Citrulline CCS x MS2 Map](assets/maps/map_ccs_ms2.png)
+
+Interactive HTML5 example: [`assets/maps/map_ccs_ms2.html`](assets/maps/map_ccs_ms2.html)
 
 ### 4. Missing Peak Explorer (`depict missing-peaks`)
 
@@ -288,3 +294,21 @@ Screen shared, ambiguous MS² fragment ions across 2–6 competing candidate str
 ![Cresol MSn Experiment Designer](assets/maps/map_msn_designer.png)
 
 Interactive HTML5 example: [`assets/maps/map_msn_designer.html`](assets/maps/map_msn_designer.html)
+
+### 10. Time-Resolved 3D Activation & Dissociation Cinema (`depict movie`)
+
+Scrub or play an interactive multi-modal 3D molecular activation and dissociation cinema spanning `10⁻¹⁵·⁵` to `10⁻² s` with live `P(E*)` energy distributions, Einstein vibrational temperatures (`T_vib`), transition-state bond-cleavage waypoints, and synchronized Master-Equation population and spectrum panels.
+
+```powershell
+# Interactive multi-modal offline HTML5 player (CID, HCD, IT-CID, EAD, UVPD)
+.\quack.exe depict movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine `
+  -m CID:30 -m HCD:35 -m IT-CID:30 -m EAD:24 -m UVPD:213 --html -o caffeine_movie.html
+
+# Compact H.264 MP4 animation clip
+.\quack.exe depict movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine `
+  -m CID:30 --mp4 --resolution 1080p -o caffeine_movie.mp4
+```
+
+![Caffeine 3D Activation & Dissociation Cinema](assets/maps/map_movie.png)
+
+Interactive HTML5 example: [`assets/maps/map_movie.html`](assets/maps/map_movie.html) · Short MP4 clip: [`assets/maps/map_movie.mp4`](assets/maps/map_movie.mp4)
