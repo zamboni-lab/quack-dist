@@ -18,23 +18,21 @@
 
 | File | Platform | Architecture | Version | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| `quack.exe` | Windows | x86-64 | `v1.4.6` | Single self-contained executable |
-| `quack` | Linux / WSL2 | x86-64 | `v1.4.6` | Single self-contained executable |
+| `quack.exe` | Windows | x86-64 | `v1.4.9` | Single self-contained executable |
+| `quack` | Linux / WSL2 | x86-64 | `v1.4.9` | Single self-contained executable |
 | `quack-macos-arm` | macOS | arm64 | `v1.2.48` | Single self-contained executable *(built separately on macOS)* |
 
-Pre-packaged `.zip` / `.tar.gz` bundles (with `LICENSE`, `THIRD_PARTY_NOTICES.txt`, `README.md`, `BENCHMARKS.md`, and `examples/`) and `SHA256SUMS.txt` are available on the **[QUACK v1.4.6 Release](https://github.com/zamboni-lab/quack-dist/releases/tag/v1.4.6)**.
+Pre-packaged `.zip` / `.tar.gz` bundles (with `LICENSE`, `THIRD_PARTY_NOTICES.txt`, `README.md`, `BENCHMARKS.md`, and `examples/`) and `SHA256SUMS.txt` are available on the **[QUACK v1.4.9 Release](https://github.com/zamboni-lab/quack-dist/releases/tag/v1.4.9)**.
 
 No external Python installation, RDKit runtime, CUDA toolkit, or external model weights are required. The Windows and Linux binaries bundle dynamic NVIDIA CUDA (`nvcuda.dll` / `libcuda.so.1`), and all platforms (Windows, Linux, and macOS Apple Silicon) bundle portable WebGPU (`Vulkan` / `DirectX 12` / `Metal`) GPU acceleration alongside multi-core CPU (`rayon` + SIMD) execution.
 
 ---
 
-## What's New in v1.4.6
+## What's New in v1.4.9
 
-- **Task-1 isomer elucidation breakthrough:** stereo-preserving fragment graphs, 3D axial/equatorial stereoelectronics, adaptive Stage-2 `CI-xTB` tie-breaking in `auto`, general active-zone spectator subtree pruning, `mRRHO` ceiling extended to 72 total atoms, and refined cyclic/radical/tautomer kinetics.
-- **Unified physics & `ORCA 7.0.0` tight-TS calibration:** uncapped 3-group Einstein Whitten–Rabinovitch RRKM, `GFN2-xTB` N₂ single-collision scattering-MD energy-transfer quadrature, Bayesian barrier-uncertainty broadening, and 21 verified covalent 1st-order TS saddles (`MAE = 0.112 eV`, `r = 0.9913`).
-- **`QG3D v8.2` CID & `QG3D v8.3` EAD models (`0% NIST2020`):** unified single-point Master-Equation feature parity across Rust CPU/CUDA and Python, improved held-out accuracy across every NIST2020 metric, and faster CPU evaluation (`-8.5%` wall time).
-- **Diagnostics & applicability domain:** calibrated 14-feature `QDM1 P4` out-of-sample risk scoring (`--domain-check`, strict-OOS `AUROC = 0.7311`) and `--explain-physics` Stage 0–2 physical-invariant JSON trace.
-- **Refined `annotate` & `depict tree` defaults:** `[15, 30, 50] V` default CID grid, automatic `--protomers auto` and `--split-isomers` in licensed mode (`--no-split-isomers` opt-out), plus `--isomer-tier`, `--exp-ccs`, and `--ccs-gas` CLI parity.
+- **`explain` / `predict` / `depict` CLI triad:** `quack explain` is now the primary command for explaining observed MS/MS fragment peaks (with `annotate` kept as a visible alias), alongside `--accurate` shorthand for Stage-2 `CI-xTB` isomer re-ranking, strict conflict validation, and public-tier license gating.
+- **Documentation audit & clearer terminology:** Standardized on **Explain MS/MS** and **Predict MS/MS** workflow names across `README.md` and `docs/`, aligned CLI/API references, removed retired symbol references, and refreshed `MANUAL.pdf`.
+- **Includes all `v1.4.6` physics & model upgrades:** stereo-preserving 3D fragment graphs, adaptive Stage-2 `CI-xTB`, general active-zone spectator pruning, `mRRHO` to 72 atoms, uncapped 3-group Einstein WR-RRKM, 21 verified `ORCA 7.0.0` TS saddles (`MAE = 0.112 eV`, `r = 0.9913`), `QG3D v8.2` CID & `QG3D v8.3` EAD (`0% NIST2020`), calibrated `QDM1 P4` `--domain-check`, and `--explain-physics`.
 
 ---
 
