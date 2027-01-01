@@ -30,7 +30,7 @@ QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID
 - **`QUACK v1.4.6` (`QG3D v8.2` CID, `0% NIST2020`):** On standard `10–50 V` adducts (`0.05 Da` matching), default **`QUACK v1.4.6 (fast, cid-gnn)`** explains **`86.98%`** (`[M+H]+`, `Cos = 0.6227`) and **`82.89%`** (`[M-H]-`, `Cos = 0.5932`) of experimental fragment ion current. Across **ALL `98,310` `NIST2020` spectra** (all adducts and `0–200 eV`), `QUACK v1.4.6` achieves **`Cos = 0.4916`, `WtCov = 79.37%`** in **`38.00 s` GPU (`2,587 spec/s`)**, and holds at **`Cos = 0.4714`, `WtCov = 79.86%`** on strict zero-overlap OOS (`1,709` compounds, `58,522` spectra). Under strict 1-to-1 `max(5 mDa, 15 ppm)` scoring (`10–50 V` OOS), `cid-gnn` ranks **`#1` in both polarities** (`[M+H]+ F1 = 42.88%`, `[M-H]- F1 = 41.82%`).
 - **Pure-Physics Zero-Prior Mode (`--intensity-prior none`, uncapped WR-RRKM + scattering-MD):** Replacing the legacy `s_eff ≤ 16.4` cap and `b_quad` transfer with uncapped 3-group Einstein WR-RRKM + `GFN2-xTB` N₂ scattering-MD (`⟨η_TV⟩ = 0.134`) reduces positive-mode mean peaks from `89.6` to **`36.5`**, raising strict 15-ppm **precision from `8.8%` to `12.67%`** and **F1 from `14.6%` to `18.04%`** (`ALL Cos = 0.2317`, `WtCov = 49.46%` at `0.05 Da`; `[M+H]+ 0.2859 / 58.42%`, `[M-H]- 0.2999 / 61.85%`).
 - **Applicability Domain (`QDM1 P4`):** On strict-OOS `NIST2020` (`n = 1,696`), the calibrated 14-feature `QDM1 P4` risk score achieves **`AUROC50 = 0.7310`** (vs. legacy `0.5956`, Spearman $\rho = -0.5275$).
-- **Corpus Hygiene & Caveats:** `FlowDAG` (`cid-gnn`, `v1.3.2` `ORCA7v2 P1` weights) is trained with **`0` `NIST2020` spectra**; however, public non-NIST training libraries (`MSnLib`, `MassBank`, `MassSpecGym`, `MultiMS2`, `Enveda180`) can share `InChIKey-14` connectivity blocks with `NIST2020`. On strict unseen-`InChIKey-14` `MSnLib` validation splits, the `v1.3.2` `ORCA7v2 P1` checkpoint achieves **`Cos = 0.7236`**.
+- **Corpus Hygiene & Caveats:** `FlowDAG` (`cid-gnn`, `QG3D v8.2` weights) is trained with **`0` `NIST2020` spectra**; however, public non-NIST training libraries (`MSnLib`, `MassBank`, `MassSpecGym`, `MultiMS2`, `Enveda180`) can share `InChIKey-14` connectivity blocks with `NIST2020`. On strict zero-overlap `NIST2020` OOS (`1,709` compounds, `58,522` spectra), `QG3D v8.2` holds **`Cos = 0.4714 / WtCov = 79.86%`** (`0.05 Da`) and ranks **`#1`** in strict 15-ppm `10–50 V` F1 in both polarities (`[M+H]+ 42.9%`, `[M-H]- 41.8%`).
 
 | Configuration / Predictor | `[M+H]+ (10–50 V)` Cos / `WtCov` | `[M-H]- (10–50 V)` Cos / `WtCov` | `ALL (+)` / `ALL (-)` Cos | `ALL` Held-Out Cos / `WtCov` | Throughput |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -44,17 +44,17 @@ QUACK predicts tandem MS spectra across `CID`, `HCD`, `IT-CID`, `EAD`/`EXD`/`EID
 | **`CFM-ID 4.0`** | `0.3354` / `69.26%` | `0.3472` / `66.54%` | `0.2710` / `0.2808` | `0.2734` / `61.15%` | `2.00 spec/s` CPU |
 | **`QCxMS (10 ps BO-MD)`** | `0.2067` / `39.39%` | `0.1429` / `39.35%` | `0.1300` / `0.1037` | `0.1444` / `29.32%` | `1.29 spec/s` CPU |
 
-### `v1.3.5` High-Resolution (`15 ppm`) & `MultiMS2` CID/EAD Summary
+### `v1.4.6` High-Resolution (`15 ppm`) & `MultiMS2` CID/EAD Summary
 
-Strict high-resolution one-to-one matching (`max(0.005 Da, 15 ppm)` with adaptive TOF widening capped at `20 mDa`) on **`quack v1.3.5`**:
+Strict high-resolution one-to-one matching (`max(0.005 Da, 15 ppm)` with adaptive TOF widening capped at `20 mDa`) on **`quack v1.4.6`** (`QG3D v8.2` CID / `QG3D v8.3` EAD):
 
 | Benchmark Suite | Prior / Mode | `ALL` Score | Key Slice / 1-to-1 Metric | Elapsed / Backend |
 | :--- | :--- | :---: | :--- | :--- |
-| **`NIST2020 s=20`** (`49,185` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`Cos 0.4969`** / `WtCov 73.90%` | `[M+H]+` 10–50 `0.6181` · `[M-H]-` 10–50 `0.5991` · `[M+Na]+` `0.5027` · `1:1` `0.5043` (`31.64%` prec) | `98.0 s` CPU (`21.6 s` GPU, `0.4968`) |
-| **`NIST2020 s=10`** (`98,310` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`Cos 0.4937`** / `WtCov 73.63%` | `[M+H]+` 10–50 `0.6204` · `[M-H]-` 10–50 `0.5939` · `1:1` `0.5013` (`31.50%` prec) | `61.6 s` GPU |
-| **`NIST2020 s=20`** (`49,185` specs, adaptive `15 ppm`) | `none` *(0 ML params)* | **`Cos 0.2205`** / `WtCov 56.59%` | Neg `0.2635 / 62.85%` · `1:1` `44.02% / 8.84% / 56.50%` *(GPU exact parity: `0.2204 / 56.60%`)* | `1.05 s` CPU (`3.17 s` GPU, K14 `58.9 ms`) |
-| **Full `MultiMS2` CID** (`35,673` specs, `15 ppm`) | `cid-gnn` (`FlowDAG`) | **`SqrtCos 0.6993`** / `Ent 0.6767` | `Top-5 0.6638` · `1:1` `0.7021` (`46.65%` rec / `34.95%` prec / `73.27%` cov) | CPU |
-| **Full `MultiMS2` EAD clean** (`7,807` specs, `15 ppm`) | `ead-gnn` (`FlowDAG`) | **`SqrtCos 0.7019`** / `Ent 0.6921` | `Top-5 0.5866` · `1:1` `0.5931` (`43.46%` rec / `15.28%` prec / `58.62%` cov) | CPU |
+| **`NIST2020 s=10`** (`98,310` specs, `15 ppm`) | `cid-gnn` (`FlowDAG v8.2`) | **`Cos 0.4923`** / `WtCov 73.66%` / `Ent 0.4997` | `[M+H]+` 10–50 `0.6203` · `[M-H]-` 10–50 `0.5915` · `[M+Na]+` `0.4840` · `1:1` `0.4999` (`54.95%` rec / `31.49%` prec) | `38.59 s` GPU (`2,548 spec/s`) |
+| **`NIST2020 s=20`** (`49,185` specs, `15 ppm`) | `cid-gnn` (`FlowDAG v8.2`) | **`Cos 0.4952`** / `WtCov 74.01%` / `Ent 0.5017` | `[M+H]+` 10–50 `0.6166` · `[M-H]-` 10–50 `0.5961` · `[M+Na]+` `0.4988` | `19.14 s` GPU |
+| **`NIST2020 s=20`** (`49,185` specs, `15 ppm`) | `none` *(0 ML params)* | **`Cos 0.2170`** / `WtCov 43.17%` | Neg `0.2475 / 49.06%` · `1:1` `30.99%` rec / **`12.69%` prec** / `43.11%` cov (`0.2182`) *(GPU parity: `0.2168 / 43.10%`)* | `0.70 s` CPU (`2.47 s` GPU, K14 `54.5 ms`) |
+| **Full `MultiMS2` CID** (`35,673` specs, `15 ppm`) | `cid-gnn` (`FlowDAG v8.2`) | **`SqrtCos 0.6965`** / `Ent 0.6733` | `Top-5 0.6626` · `1:1` `0.6959` (`46.44%` rec / **`35.41%` prec** / `72.99%` cov) | GPU batch |
+| **Full `MultiMS2` EAD clean** (`7,807` specs, `15 ppm`) | `ead-gnn` (`FlowDAG v8.3`) | **`SqrtCos 0.7019`** / `Ent 0.6919` | `Top-5 0.5840` · `1:1` `0.5855` (`43.42%` rec / **`15.39%` prec** / `58.46%` cov) | CPU decoder |
 
 For deeper mechanistic analysis across MS² predictors, see [The Fragmentome](https://metabolomics.blog/2026/11/the-fragmentome/).
 
