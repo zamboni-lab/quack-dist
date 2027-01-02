@@ -32,6 +32,7 @@ No external Python installation, RDKit runtime, CUDA toolkit, or external model 
 
 - **`explain` / `predict` / `depict` CLI triad:** `quack explain` is now the primary command for explaining observed MS/MS fragment peaks (with `annotate` kept as a visible alias), alongside `--accurate` shorthand for Stage-2 `CI-xTB` isomer re-ranking, strict conflict validation, and public-tier license gating.
 - **Documentation audit & clearer terminology:** Standardized on **Explain MS/MS** and **Predict MS/MS** workflow names across `README.md` and `docs/`, aligned CLI/API references, removed retired symbol references, and refreshed `MANUAL.pdf`.
+- **QC-physics depictions, movies & unified `depict studio`:** Upgraded all depictions and 3D cinema with live `P(E*)`, Einstein `T_vib`, transition-state waypoints, `IT-CID` resonant RF/He cues, anion `UVPD` `VDE`/EPD (removing bogus `e⁻` beams on closed-shell CID), chiral wedges/dashes and amber OOD halos, Instrument & Solvent Teleportation (`Q-TOF ↔ HCD ↔ IT-CID`, `Gas ↔ MeCN ↔ Water`), drag-and-drop experimental peak overlay, 2D curved-arrow electron pushing, real `CI-xTB` `.xyz` trajectory export (`--xyz`), and the 6-tab offline HTML5 `quack depict studio` workbench.
 - **Includes all `v1.4.6` physics & model upgrades:** stereo-preserving 3D fragment graphs, adaptive Stage-2 `CI-xTB`, general active-zone spectator pruning, `mRRHO` to 72 atoms, uncapped 3-group Einstein WR-RRKM, 21 verified `ORCA 7.0.0` TS saddles (`MAE = 0.112 eV`, `r = 0.9913`), `QG3D v8.2` CID & `QG3D v8.3` EAD (`0% NIST2020`), calibrated `QDM1 P4` `--domain-check`, and `--explain-physics`.
 
 ---
@@ -106,6 +107,8 @@ chmod +x ./quack-macos-arm
 .\quack.exe depict energy -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --format svg -o caffeine_pes.svg
 .\quack.exe depict ccs -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --resolution 200 --color-by ccs -o caffeine_ccs_ms2.html
 .\quack.exe depict movie -c "Cn1cnc2c1c(=O)n(C)c(=O)n2C" --name Caffeine --html -o caffeine_movie.html
+.\quack.exe depict movie -c "CCO" --name Ethanol -m CID:25 --accurate --html --xyz ethanol_ci_xtb.xyz -o ethanol_movie.html
+.\quack.exe depict studio -c "NC(=O)NCCC[C@H](N)C(=O)O" --name Citrulline -m CID -e 25 --protomers auto -o citrulline_studio.html
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m EAD:24 -m UVPD:213 --mp4 --resolution 4k -o aspirin_4k.mp4
 .\quack.exe depict movie -c "CC(=O)Oc1ccccc1C(=O)O" -m CID:30 -m UVPD:213 --both --compare --resolution 1080p -o aspirin_duel
 
@@ -138,7 +141,8 @@ chmod +x ./quack-macos-arm
   - `depict tree`: Fragmentation trees (`svg`, `html`, `png`, `jpg`, `dot`, `mermaid`, `json`; `--mode predicted` shows forward model reactions, `--mode measured` maps observed peaks, and `--mode auto` picks based on whether peaks are supplied; supports `--isomer-tier` / `--accurate`, `--exp-ccs`, `--ccs-gas`, and `--split-isomers` / `--no-split-isomers`).
   - `depict energy` (aliases `landscape`, `pes`): Reaction-coordinate Potential Energy Surface (PES) depictions (`svg`, `html`, `json`).
   - `depict ccs` (aliases `ccs-ms2`, `im-ms2`): Interactive CCS × MS² 2D heatmaps, extracted ion mobilograms, and MS² spectra (`html`, `svg`, `json`).
-  - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`).
+  - `depict movie`: Self-contained offline HTML5 3D activation & dissociation cinema and 4K/1080p MP4 video (`--modality <METHOD:ENERGY>`, optional `--xyz` multi-frame trajectory export using real `CI-xTB` saddle paths when `--accurate` runs).
+  - `depict studio` (aliases `workbench`, `all`): Unified 6-tab offline HTML5 workbench combining Fragmentation Tree + 2D curved-arrow electron pushing, PES Landscape, 3D Cinema (`--xyz`), CCS × MS², ER-MS, Reaction Flux Sankey, and Charge Movie with global Instrument/Solvent Teleportation and drag-and-drop experimental peak overlay (`html`, `json`, `xyz`).
   - `depict missing-peaks` (aliases `missing`, `mirror`): Experimental/predicted mirror plot with clickable unexplained peaks, candidate sub-formulas (with optional `--gases` adducts), probable mechanisms, and pipeline rejection reasons (`html`, `svg`, `json`).
   - `depict erms` (aliases `er-ms`, `breakdown`, `ce-map`): Interactive `m/z × energy` heatmap with precursor survival (`E50`), fragment appearance/peak/disappearance curves, and live spectrum slice (`html`, `svg`, `json`).
   - `depict charge-movie` (aliases `charge-radical`, `crm`): Interactive 2D/3D HTML5 canvas animation of electron impact, charge increase (`z → z+1`/`z−1`), mobile proton migration, radical spin movement, and bond dissociation (`html`, `json`).
